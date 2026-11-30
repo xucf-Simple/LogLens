@@ -9,7 +9,7 @@ import hashlib,json,os,plistlib,shutil,stat,struct,subprocess,tarfile,zipfile
 from PIL import Image
 
 ROOT=Path(__file__).resolve().parent.parent
-VERSION='0.8.51'
+VERSION='0.8.56'
 LABEL=VERSION+'-mac-preview1'
 OUT=ROOT/'build/macos-arm64'
 CACHE=ROOT/'tools/macos'

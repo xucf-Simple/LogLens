@@ -71,7 +71,7 @@
 
 ## Mac 测试包
 
-Apple 芯片版：`dist/LogLens-0.8.46-mac-preview1-macOS-arm64.zip`。macOS 14 及以上，解压后将 LogLens.app 拖入“应用程序”。内含 Java、Python 和设备工具，未签名或公证，尚待 Mac 实机验证。数据默认存放于 `~/Library/Application Support/LogLens`，API Key 仅在本次运行中使用。详见 [Mac 安装与限制](docs/MACOS.md)。
+Apple 芯片版：[LogLens-0.8.56-mac-preview1-macOS-arm64.zip](https://github.com/xucf-Simple/LogLens/releases/download/v0.8.56/LogLens-0.8.56-mac-preview1-macOS-arm64.zip)。macOS 14 及以上，解压后将 LogLens.app 拖入“应用程序”。内含 Java、Python 和设备工具，未签名或公证，尚待 Mac 实机验证。数据默认存放于 `~/Library/Application Support/LogLens`，API Key 仅在本次运行中使用。详见 [Mac 安装与限制](docs/MACOS.md)。
 
 ## Windows
 

@@ -1,10 +1,10 @@
-# LogLens 0.8.46 Mac Apple 芯片测试包
+# LogLens 0.8.56 Mac Apple 芯片测试包
 
 此包面向 macOS 14（Sonoma）或更高系统的 Apple 芯片（M 系列），包含 Java、Python 网络运行时、ADB、go-ios、aapt2、scrcpy 与 FFmpeg，无需另装 Java 或 Python。最低系统版本以包内 validation.json 的 minimumMacOS 和 LogLens.app/Contents/Info.plist 为准。
 
 ## 安装与打开
 
-1. 将 LogLens-0.8.46-mac-preview1-macOS-arm64.zip 传到 Mac，在 Finder 中解压。
+1. 将 LogLens-0.8.56-mac-preview1-macOS-arm64.zip 传到 Mac，在 Finder 中解压。
 2. 将 LogLens.app 拖到“应用程序”，双击打开。
 3. 本测试包没有 Apple 开发者签名和公证。如果系统提示无法验证开发者，确认文件来自本次交付并核对 SHA256 后，可按 Apple 官方说明，在“系统设置 → 隐私与安全性”查看并决定是否对此应用选择“仍要打开”。不需要关闭整机 Gatekeeper、SIP 或执行删除隔离属性的命令。
 
@@ -22,7 +22,7 @@ Apple 官方说明：https://support.apple.com/en-us/102445
 
 ## 验证范围
 
-这是在 Windows 上组装的首个 Mac 测试包，已核对依赖发布方校验值、Apple ARM64 二进制、应用目录结构、ZIP 文件完整性和执行权限。Java 逻辑与网络引擎使用受控测试验证；尚未在真实 Mac 上打开界面、连手机或验证录屏，因此不能视为已完成 Mac 实机验收的正式版。
+这是在 Windows 上组装的 0.8.56 Mac 测试包，已核对依赖发布方校验值、Apple ARM64 二进制、应用目录结构、ZIP 文件完整性和执行权限。Java 逻辑与网络引擎使用受控测试验证；尚未在真实 Mac 上打开界面、连手机或验证录屏，因此不能视为已完成 Mac 实机验收的正式版。
 
 应用包及每个文件的 SHA256 见同目录的 MACOS_MANIFEST.json，整体校验值另存为 .zip.sha256。首次验证建议检查：启动与退出、JSON 标签切换和保存、Android 设备识别、代理与弱网预设、截图及录屏。
 
