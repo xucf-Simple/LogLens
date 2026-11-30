@@ -4,6 +4,63 @@
 
 新增 iPhone / iPad USB 日志接入测试版：左侧设备按平台分组，点选后创建或切换独立会话，右上设备下拉框使用相同逻辑；原设备的日志、筛选和阅读位置保留。当前只完成受控模拟验证，所有 iOS 实机版本兼容性待验证。使用前需 Apple Devices 设备驱动、数据线和手机信任授权。详细说明见 docs/IOS_SUPPORT.md。
 
+## 界面预览
+
+### 日志工作台
+
+![日志工作台：标签、筛选、日志列表与右侧详情](docs/screenshots/LogLens-0.8.56-Windows-preview.png)
+
+- 多标签/分屏、字段格式、暂停、清空、查找、导出、缓存预算与阅读位置。
+- 右侧详情显示完整字段与原始正文，可复制正文或完整日志。
+
+![筛选历史与收藏](docs/screenshots/LogLens-0.8.56-Wide-preview.png)
+
+- 筛选框展开收藏筛选与历史记录并显示命中数，收藏可作为独立会话入口。
+
+![历史会话分组](docs/screenshots/LogLens-0.8.56-activity-preview.png)
+
+- 左侧按今天、昨天与日期分组历史会话，保留筛选配置，可重启恢复。
+
+![窄窗口分屏](docs/screenshots/LogLens-0.8.56-split-narrow-preview.png)
+
+- 窄窗口下使用双标签分屏，筛选与查找保持可用。
+
+### 网络与接口调试
+
+![网络会话](docs/screenshots/LogLens-0.8.56-Network-capture.png)
+
+- 代理捕获的请求列表，以及概览、请求正文、响应正文与关联日志。
+
+![代理连接与证书](docs/screenshots/LogLens-0.8.56-Network-connect.png)
+
+- 监听范围与端口、局域网客户端 IP、HTTPS 解密与上游 CA，并实时诊断接入链路。
+
+![弱网模拟](docs/screenshots/LogLens-0.8.56-Network-throttle.png)
+
+- 2G/3G/4G/WiFi 预设或自定义上下行带宽、往返延迟与抖动，按域名和客户端 IP 限定作用范围。
+
+![接口请求](docs/screenshots/LogLens-0.8.56-api-workbench.png)
+
+- 请求集合、方法/参数/请求头/鉴权/环境变量，以及响应正文、响应头与连接信息。
+
+![请求与响应断点](docs/screenshots/LogLens-0.8.56-Tool-breakpoints.png)
+
+- 按完整 URL 范围拦截请求或响应，修改头字段与正文后放行、原样放行或拒绝并断开。
+
+### 调试工作台
+
+![异常中心](docs/screenshots/LogLens-0.8.56-Lab-exceptions.png)
+
+- 汇总日志与网络中的异常，按类型聚合，支持定位来源、复制样本与导出摘要。
+
+![埋点校验](docs/screenshots/LogLens-0.8.56-Lab-analytics.png)
+
+- 选择数据源与格式（JSON、key=value、onEvent），配置事件链路与字段规则，按会话查看校验结果。
+
+![WebSocket 调试](docs/screenshots/LogLens-0.8.56-Lab-websocket.png)
+
+- 连接 ws/wss（可经 LogLens 代理），查看消息帧，并可编辑发送文本或二进制消息。
+
 ## 安装包
 
 - `dist/LogLens-0.8.56-Windows-x64-Setup.exe`：当前用户安装，自带 Java、官方 ADB、R8。更新时自动请求旧版保存配置并退出，同时停止占用安装目录的旧版 ADB 服务；其他目录中的 ADB 进程不会被主动终止。旧安装作为备份保留。
