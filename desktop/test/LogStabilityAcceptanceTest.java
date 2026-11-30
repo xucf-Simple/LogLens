@@ -1,0 +1,37 @@
+package com.loglens.desktop;
+import com.loglens.core.Record;
+import com.loglens.core.Json;
+import javax.swing.*;
+import javax.swing.event.*;
+import java.awt.*;
+import java.nio.file.*;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.List;
+
+/** Cross-feature journey and async burst. No real phone, network or user workspace. */
+public final class LogStabilityAcceptanceTest {
+    static Desktop d;static Desktop.Session s,other;static int checks,removals;static long started=System.nanoTime();
+    static void check(boolean ok,String why){checks++;if(!ok)throw new AssertionError(why);}
+    static void edt(Runnable r)throws Exception{SwingUtilities.invokeAndWait(r);}
+    static void layout(){for(int i=0;i<5;i++)Desktop.layout(d.root);}
+    static void settle()throws Exception{long end=System.nanoTime()+15_000_000_000L;boolean[] done={false};while(System.nanoTime()<end){edt(()->{s.refresh();layout();done[0]=!s.dirty&&!s.filtering&&s.editor.pending==null;});if(done[0]){edt(()->{});return;}Thread.sleep(10);}throw new AssertionError("async filter/render did not settle");}
+    static Record row(int i,boolean matches){Record r=new Record(1794900000000L+i,123,124,"D",matches?"Stable":"Noise","row="+i+" "+String.join("",Collections.nCopies(12,"field=value ")));r.source="fixture";r.app="com.example.fixture";return r;}
+    static void stop(){if(d==null)return;d.refreshTimer.stop();if(d.workspace.network!=null)d.workspace.network.close();for(Desktop.Session a:d.sessions){a.closed=true;a.halt(false);a.editor.disposeQueue();a.footer.dispose();}d.work.shutdownNow();d.logFilterWork.shutdownNow();d.monitor.shutdownNow();}
+    public static void main(String[] args){try{
+        Path out=Paths.get(args[0]).toAbsolutePath();Files.createDirectories(out);System.setProperty("loglens.statePath",out.resolve("workspace.json").toString());
+        edt(()->{Desktop.theme();d=new Desktop(true);d.refreshTimer.stop();s=d.active;s.queryText.setText("tag:Stable");for(int i=0;i<600;i++)s.buffer.add(row(i,true));s.refresh();d.newTab();other=d.active;other.buffer.add(row(90000,true));other.refresh();d.tabs.setSelectedComponent(s);d.activate(s);d.workspace.showLogs();d.root.setSize(1400,900);layout();s.editor.stopFollowing();s.editor.horizontal.jump(160);s.editor.scroll.getViewport().setViewPosition(new Point(160,1400));s.synchronousRendering=false;});edt(()->{});
+        final Point[] position={null};final Object[] document={null};final String[] text={null};final long[] revision={0};
+        edt(()->{position[0]=s.editor.scroll.getViewport().getViewPosition();document[0]=s.editor.text.getDocument();text[0]=s.editor.documentText();revision[0]=s.editor.documentRevision;s.editor.text.getDocument().addDocumentListener(new DocumentListener(){public void insertUpdate(DocumentEvent e){}public void changedUpdate(DocumentEvent e){}public void removeUpdate(DocumentEvent e){removals++;}});});
+        for(int i=0;i<24;i++){final int cycle=i;edt(()->{
+            d.workspace.showNetwork(new String[]{"connect","json","qrcode"}[cycle%3]);check(d.workspace.network.bridge.process==null,"opening tools must not start network engine");d.workspace.showLogs();d.tabs.setSelectedComponent(other);d.activate(other);d.tabs.setSelectedComponent(s);d.activate(s);d.root.setSize(cycle%2==0?1500:1400,900);layout();s.force=true;s.dirty=true;s.refresh();
+        });settle();edt(()->{check(d.active==s&&s.editor.text.getDocument()==document[0]&&s.editor.documentRevision==revision[0],"tool/session/resize cycle retains document "+cycle);check(s.editor.scroll.getViewport().getViewPosition().equals(position[0])&&!s.editor.follow,"passive cycle retains both scroll axes "+cycle);check(s.queryText.getText().equals("tag:Stable")&&s.editor.documentText().equals(text[0]),"passive cycle preserves filter and all visible content "+cycle);});}
+        final DiagnosticBundle.Snapshot[] diagnostic={null};edt(()->diagnostic[0]=DiagnosticBundle.capture(s));DiagnosticBundle.prepare(diagnostic[0],new DiagnosticBundle.Options(true,true,true,true,true,false)).write(out.resolve("reading-snapshot.zip"),d.applications);edt(()->check(s.editor.documentRevision==revision[0]&&s.editor.scroll.getViewport().getViewPosition().equals(position[0]),"diagnostic snapshot and export preserve displayed logs and reading position"));
+        for(int i=0;i<30;i++){final int batch=i;edt(()->{for(int j=0;j<100;j++)s.buffer.add(row(1000+batch*100+j,false));s.dirty=true;s.refresh();});settle();edt(()->{check(s.editor.documentRevision==revision[0]&&s.editor.records.size()==600,"unmatched incoming traffic never rebuilds view "+batch);check(s.editor.scroll.getViewport().getViewPosition().equals(position[0]),"unmatched traffic retains reading position "+batch);});}
+        edt(()->{for(int i=0;i<25;i++)s.buffer.add(row(5000+i,true));s.dirty=true;});settle();edt(()->{check(s.editor.records.size()==625&&s.editor.documentText().startsWith(text[0]),"matched logs append to retained history");check(s.editor.scroll.getViewport().getViewPosition().equals(position[0])&&!s.editor.follow,"manual history remains fixed on new matching logs");s.editor.end();});edt(()->{});
+        edt(()->{for(int i=0;i<50;i++)s.buffer.add(row(6000+i,true));s.dirty=true;});settle();edt(()->{check(s.editor.follow&&s.editor.records.size()==675,"new matched logs follow only when enabled");int bottom=Math.max(0,s.editor.text.getHeight()-s.editor.scroll.getViewport().getHeight());check(Math.abs(s.editor.scroll.getViewport().getViewPosition().y-bottom)<=1,"following reaches actual bottom after new logs");check(s.editor.scroll.getViewport().getViewPosition().x==160,"following preserves horizontal offset");position[0]=s.editor.scroll.getViewport().getViewPosition();revision[0]=s.editor.documentRevision;});
+        edt(()->{for(int i=0;i<40000;i++)s.buffer.add(row(100000+i,i%200==0));s.dirty=true;});settle();edt(()->{check(s.editor.records.size()==875&&s.matchedCount==875,"40000-row burst filters and appends exactly 200 matches");check(s.editor.text.getDocument()==document[0]&&removals==0,"no reset or old-text replay throughout all journeys");check(other.buffer.size()==1&&other.editor.records.size()==1,"other session isolated from burst");check(s.buffer.size()==43675,"cache preserves every captured row including unmatched traffic");position[0]=s.editor.scroll.getViewport().getViewPosition();revision[0]=s.editor.documentRevision;});
+        for(int i=0;i<10;i++){edt(()->{s.force=true;s.dirty=true;s.refresh();});settle();edt(()->check(s.editor.documentRevision==revision[0]&&s.editor.scroll.getViewport().getViewPosition().equals(position[0]),"idle forced refresh never follows without new matching log"));}
+        Map<String,Object> report=WorkspaceState.map("result","PASS","assertions",checks,"fixturesOnly",true,"toolSessionResizeCycles",24,"unmatchedBatches",30,"burstRows",40000,"oldTextRemovals",removals,"milliseconds",(System.nanoTime()-started)/1_000_000,"scope","Synthetic async journeys; not a physical-device or multi-hour soak result");Files.write(out.resolve("validation.json"),Json.write(report).getBytes(StandardCharsets.UTF_8));edt(LogStabilityAcceptanceTest::stop);System.out.println("PASS stability acceptance: "+checks+" assertions; 24 navigation cycles, async traffic and 40000-row burst");System.exit(0);
+    }catch(Throwable e){e.printStackTrace();try{edt(LogStabilityAcceptanceTest::stop);}catch(Exception ignored){}System.exit(1);}}
+}

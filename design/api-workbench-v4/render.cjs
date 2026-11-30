@@ -1,0 +1,40 @@
+// Capture local prototype states and exercise its navigation without sending any requests.
+const fs=require('fs'),path=require('path'),crypto=require('crypto');
+const{pathToFileURL}=require('url');
+const{chromium}=require('C:/Users/Administrator/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/node_modules/playwright');
+const ROOT=path.resolve(__dirname,'../..');
+function digest(file){return crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex');}
+function clientHash(){return ['desktop/src','desktop/Installer.cs','tools/build.py'].flatMap(p=>{const full=path.join(ROOT,p);return fs.statSync(full).isDirectory()?fs.readdirSync(path.join(full,'com/loglens/desktop')).filter(x=>x.endsWith('.java')).map(x=>path.join(full,'com/loglens/desktop',x)):[full];}).map(p=>[path.relative(ROOT,p),digest(p)]);}
+(async()=>{
+ const before=clientHash(),errors=[],screens=[],checks=[];let requests=0;
+ const browser=await chromium.launch({headless:true,executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+ const page=await browser.newPage({viewport:{width:1920,height:1080},deviceScaleFactor:1});
+ page.on('pageerror',e=>errors.push(e.message));await page.route(/^https?:/,route=>{requests++;route.abort();});
+ await page.goto(pathToFileURL(path.join(__dirname,'index.html')).href);await page.waitForFunction(()=>window.apiDesign?.records.length===12);
+ async function shot(name){await page.screenshot({path:path.join(__dirname,name+'.png')});screens.push({file:name+'.png',viewport:page.viewportSize()});}
+ async function checkBounds(label){const b=await page.evaluate(()=>{const a=document.querySelector('#editing-area').getBoundingClientRect(),s=document.querySelector('.statusbar').getBoundingClientRect();return {w:document.documentElement.scrollWidth,h:document.documentElement.scrollHeight,requestHeight:document.querySelector('.request-panel').getBoundingClientRect().height,responseHeight:document.querySelector('.response-panel').getBoundingClientRect().height,contentBottom:a.bottom,statusTop:s.top};});if(b.w>page.viewportSize().width||b.h>page.viewportSize().height||b.contentBottom>b.statusTop+1)throw Error(label+' overflow '+JSON.stringify(b));checks.push({label,...b});}
+ await checkBounds('workbench-1920');await shot('01-api-workbench');
+ await page.locator('#collections-open').click();await shot('02-collection-window');
+ await page.locator('#collection-search').fill('上报');if(await page.locator('.collection-item').count()!==3)throw Error('collection name search');
+ await page.locator('#collection-search').fill('/notifications/status');if(await page.locator('.collection-item').count()!==1)throw Error('collection path search');
+ await page.locator('.collection-item').click();if(!(await page.locator('#collection-preview').textContent()).includes('查询通知送达状态'))throw Error('preview does not follow selection');
+ await page.locator('#collection-search').fill('does-not-exist');if(!await page.locator('#open-selected').isDisabled())throw Error('empty search must disable opening');
+ await page.locator('#collection-search').fill('');await page.selectOption('#collection-method','GET');if(await page.locator('.collection-item').count()!==4)throw Error('method filter');
+ await page.keyboard.press('Escape');await page.locator('#focus-request').click();await shot('03-focus-editor');await page.locator('#restore-response').click();
+ await page.locator('#palette-open').click();if(await page.locator('#color-popover input[type=color]').count()!==5)throw Error('five syntax color categories');
+ await page.locator('input[data-color=key]').evaluate(el=>{el.value='#2255cc';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ const color=await page.locator('.request-panel .code-editor .key').first().evaluate(el=>getComputedStyle(el).color);if(color!=='rgb(34, 85, 204)')throw Error('request key color not applied: '+color);
+ const rawBefore=await page.evaluate(()=>window.apiDesign.state.current.body);await page.locator('#reset-colors').click();const rawAfter=await page.evaluate(()=>window.apiDesign.state.current.body);if(rawBefore!==rawAfter)throw Error('color changed raw body');
+ await shot('04-request-colors');await page.keyboard.press('Escape');
+ for(const tab of ['params','headers','auth','variables','settings','body']){await page.locator('[data-tab="'+tab+'"]').click();if(!await page.locator('#request-view').isVisible())throw Error('missing tab '+tab);}
+ await page.selectOption('#body-type','二进制文件');if(!await page.locator('#mock-file').isVisible())throw Error('binary upload entry');await page.selectOption('#body-type','JSON');if(await page.locator('#mock-file').count())throw Error('JSON must not reserve file-upload space');
+ await page.locator('#layout-switch').click();await checkBounds('side-by-side-1920');await shot('05-side-by-side');await page.locator('#layout-switch').click();
+ await page.locator('#request-name').fill('尚未保存的演示请求');await page.locator('#collections-open').click();await page.locator('.collection-item[data-id="3"]').click();await page.locator('#open-selected').click();if(!await page.locator('#confirm-dialog').isVisible())throw Error('missing unsaved guard');await shot('06-unsaved-draft');await page.locator('#cancel-load').click();if(!await page.locator('#collection-dialog').isVisible())throw Error('cancel must preserve collection window');await page.keyboard.press('Escape');
+ await page.evaluate(()=>window.apiDesign.reset());await page.setViewportSize({width:1366,height:900});await checkBounds('workbench-1366');await shot('07-compact-workbench');await page.locator('#collections-open').click();await shot('08-compact-collections');await page.keyboard.press('Escape');
+ await page.setViewportSize({width:800,height:900});await checkBounds('workbench-800');await page.locator('#collections-open').click();const dialog=await page.locator('#collection-dialog').boundingBox();if(dialog.x<0||dialog.x+dialog.width>800)throw Error('compact collection dialog overflow');await page.keyboard.press('Escape');
+ await page.setViewportSize({width:1920,height:1080});await page.evaluate(()=>window.apiDesign.reset());await page.locator('#collections-open').click();await page.locator('#collection-search').fill('上报批量任务');await page.locator('.collection-item').click();if(!(await page.locator('.preview-summary h3').textContent()).includes('复杂参数'))throw Error('full long name is not available');await page.locator('#collection-search').fill('experiments/bucket');await page.locator('.collection-item').click();if(!(await page.locator('.preview-address').textContent()).includes('experiment=demo_layout_variant'))throw Error('long URL not available');await page.keyboard.press('Escape');
+ await page.locator('#send').click();if(!(await page.locator('#toast').textContent()).includes('未发送 HTTP'))throw Error('mock send disclosure');
+ if(errors.length||requests)throw Error(JSON.stringify({errors,requests}));const after=clientHash();if(JSON.stringify(before)!==JSON.stringify(after))throw Error('client source changed during design');
+ fs.writeFileSync(path.join(__dirname,'VALIDATION.json'),JSON.stringify({scope:'Independent HTML design prototype only. No client edits, package builds, actual API sends or device operations.',screens,geometry:checks,viewports:[[1920,1080],[1366,900],[800,900]],networkRequests:requests,javaScriptErrors:errors,clientSourcesUnchanged:true,clientSourceHashes:before,interactions:['12 collection items, name and path search','method filtering and empty state','row-dependent full request preview','5 adjustable JSON syntax colors with unchanged source body','6 request tabs including auth and CA/mTLS','conditional upload controls','focus and left/right layouts','unsaved draft confirmation and cancel','long names and long URL','mock send disclosure']},null,2));
+ await browser.close();console.log('PASS 8 design screens; request/collection navigation, syntax colors and responsive geometry; zero network and client edits.');
+})().catch(e=>{console.error(e);process.exit(1);});

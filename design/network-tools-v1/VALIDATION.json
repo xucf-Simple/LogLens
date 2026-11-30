@@ -1,0 +1,60 @@
+{
+  "scope": "Design mockup only; no production implementation or device changes",
+  "screens": [
+    {
+      "view": "capture",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "view": "local",
+      "width": 1920,
+      "height": 1123
+    },
+    {
+      "view": "remote",
+      "width": 1920,
+      "height": 1339
+    },
+    {
+      "view": "throttle",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "view": "api",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "view": "connect",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "view": "logs",
+      "width": 1920,
+      "height": 1080
+    }
+  ],
+  "browserJavaScriptErrors": [],
+  "networkRequests": 0,
+  "checkedWidths": [
+    1920,
+    1024,
+    736,
+    390,
+    320
+  ],
+  "interactions": [
+    "workspace navigation",
+    "request selection and domain/path filter",
+    "local-match hit/miss",
+    "remote destination preview",
+    "bandwidth/latency estimate",
+    "mock-only API send",
+    "authentication tab",
+    "iOS/Android connection instructions",
+    "missing request/log correlation"
+  ]
+}

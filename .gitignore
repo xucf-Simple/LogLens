@@ -1,0 +1,29 @@
+build/
+dist/
+tools/*.jar
+tools/*.aar
+tools/*.pom
+tools/*metadata.xml
+tools/aapt2/
+*.class
+
+# Local runtime data and exported media (never ship in source bundles)
+/Data/
+/NetworkData/
+/Screenshots/
+/Video/
+/Json/
+/Exports/
+/Temp/
+/mapping Files/
+
+# Python caches
+__pycache__/
+*.pyc
+
+# Fetched build/capture dependencies (restored by tools/fetch_*.py)
+/tools/ffmpeg/
+/tools/macos/
+/tools/ios/
+/tools/scrcpy/
+/tools/zxing/

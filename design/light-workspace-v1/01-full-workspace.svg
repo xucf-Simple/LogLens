@@ -1,0 +1,419 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<title>LogLens 浅色版概念设计 · 合成数据</title>
+<rect width="1920" height="1080" fill="#f5f6f8"/>
+<rect x="15" y="12" width="17" height="17" rx="5" fill="#3977e8"/>
+<rect x="18.95" y="15.95" width="9.1" height="9.1" rx="2" fill="#ffffff" stroke="#ffffff"/>
+<path d="M20.9 18.55L26.1 18.55" stroke="#ffffff" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M20.9 20.5L26.1 20.5" stroke="#ffffff" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M20.9 22.450000000000003L24.15 22.450000000000003" stroke="#ffffff" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="42" y="12" font-family="Microsoft YaHei, sans-serif" font-size="13" dominant-baseline="text-before-edge" fill="#535d6b" font-weight="400">日志镜 · LogLens</text>
+<text x="218" y="12" font-family="Microsoft YaHei, sans-serif" font-size="13" dominant-baseline="text-before-edge" fill="#737b86" font-weight="400">文件</text>
+<text x="270" y="12" font-family="Microsoft YaHei, sans-serif" font-size="13" dominant-baseline="text-before-edge" fill="#737b86" font-weight="400">编辑</text>
+<text x="322" y="12" font-family="Microsoft YaHei, sans-serif" font-size="13" dominant-baseline="text-before-edge" fill="#737b86" font-weight="400">视图</text>
+<text x="374" y="12" font-family="Microsoft YaHei, sans-serif" font-size="13" dominant-baseline="text-before-edge" fill="#737b86" font-weight="400">帮助</text>
+<path d="M1784 20L1795 20" stroke="#67707b" stroke-width="1" fill="none" stroke-linecap="round"/>
+<rect x="1832" y="14" width="10" height="10" rx="0" fill="#f5f6f8" stroke="#67707b"/>
+<path d="M1883.4 16.4L1890.6 23.6" stroke="#67707b" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M1890.6 16.4L1883.4 23.6" stroke="#67707b" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<rect x="52" y="40" width="1858" height="1028" rx="14" fill="#ffffff" stroke="#e7e9ed"/>
+<rect x="53" y="54" width="246" height="998" rx="0" fill="#fafbfc"/>
+<path d="M300 40L300 1068" stroke="#e7e9ed" stroke-width="1" fill="none" stroke-linecap="round"/>
+<rect x="8" y="60" width="36" height="36" rx="9" fill="#e8effc"/>
+<rect x="19.85" y="71.85" width="13.299999999999999" height="13.299999999999999" rx="2" fill="#ffffff" stroke="#3977e8"/>
+<path d="M22.7 75.65L30.299999999999997 75.65" stroke="#3977e8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M22.7 78.5L30.299999999999997 78.5" stroke="#3977e8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M22.7 81.35L27.45 81.35" stroke="#3977e8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M20.8 125.55L20.8 133.15" stroke="#939ba7" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M20.8 133.15L32.2 133.15" stroke="#939ba7" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M32.2 133.15L32.2 125.55" stroke="#939ba7" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M26.5 119.85L26.5 129.35" stroke="#939ba7" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M26.5 129.35L22.7 125.55" stroke="#939ba7" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M26.5 129.35L30.299999999999997 125.55" stroke="#939ba7" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M26.5 166.9L28.510225562840258 171.73316187923768" stroke="#939ba7" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M28.510225562840258 171.73316187923768L33.72802952384316 172.1514708427504" stroke="#939ba7" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M33.72802952384316 172.1514708427504L29.752613285729424 175.5568381207623" stroke="#939ba7" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M29.752613285729424 175.5568381207623L30.967167917422795 180.6485291572496" stroke="#939ba7" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M30.967167917422795 180.6485291572496L26.5 177.92" stroke="#939ba7" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M26.5 177.92L22.032832082577205 180.6485291572496" stroke="#939ba7" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M22.032832082577205 180.6485291572496L23.247386714270576 175.5568381207623" stroke="#939ba7" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M23.247386714270576 175.5568381207623L19.27197047615683 172.1514708427504" stroke="#939ba7" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M19.27197047615683 172.1514708427504L24.489774437159742 171.73316187923768" stroke="#939ba7" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M24.489774437159742 171.73316187923768L26.5 166.9" stroke="#939ba7" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M14 214L38 214" stroke="#e7e9ed" stroke-width="1" fill="none" stroke-linecap="round"/>
+<circle cx="26.5" cy="1017.5" r="4.75" fill="#ffffff" stroke="#87909e"/>
+<circle cx="26.5" cy="1017.5" r="1.9" fill="#ffffff" stroke="#87909e"/>
+<path d="M31.25 1017.5L34.099999999999994 1017.5" stroke="#87909e" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M29.8587572106361 1020.8587572106361L31.874011537017758 1022.8740115370177" stroke="#87909e" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M26.5 1022.25L26.5 1025.1" stroke="#87909e" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M23.1412427893639 1020.8587572106361L21.12598846298224 1022.8740115370177" stroke="#87909e" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M21.75 1017.5L18.9 1017.5" stroke="#87909e" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M23.141242789363897 1014.1412427893639L21.125988462982235 1012.1259884629823" stroke="#87909e" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M26.5 1012.75L26.5 1009.9" stroke="#87909e" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M29.8587572106361 1014.1412427893639L31.874011537017758 1012.1259884629823" stroke="#87909e" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<circle cx="26" cy="1050" r="12" fill="#e9edf5"/>
+<text x="18" y="1043" font-family="Microsoft YaHei, sans-serif" font-size="11" dominant-baseline="text-before-edge" fill="#697992" font-weight="600">LL</text>
+<text x="72" y="65" font-family="Microsoft YaHei, sans-serif" font-size="18" dominant-baseline="text-before-edge" fill="#252b35" font-weight="600">日志镜</text>
+<text x="137" y="70" font-family="Microsoft YaHei, sans-serif" font-size="12" dominant-baseline="text-before-edge" fill="#9098a5" font-weight="400">LogLens</text>
+<path d="M264.8 73.4L268.0 76.6" stroke="#8a939e" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M268.0 76.6L271.2 73.4" stroke="#8a939e" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<rect x="70" y="110" width="210" height="32" rx="6" fill="#ffffff" stroke="#e7e9ed"/>
+<path d="M88.5 120.4L88.5 130.6" stroke="#626d7c" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M83.4 125.5L93.6 125.5" stroke="#626d7c" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="104" y="117" font-family="Microsoft YaHei, sans-serif" font-size="13" dominant-baseline="text-before-edge" fill="#566171" font-weight="400">新建会话</text>
+<text x="229" y="120" font-family="Consolas, monospace" font-size="10" dominant-baseline="text-before-edge" fill="#a2a9b3" font-weight="400">Ctrl T</text>
+<text x="72" y="176" font-family="Microsoft YaHei, sans-serif" font-size="12" dominant-baseline="text-before-edge" fill="#87909e" font-weight="400">设备</text>
+<rect x="80.5" y="206.8" width="9.0" height="14.4" rx="2" fill="#ffffff" stroke="#68758a"/>
+<path d="M83.2 218.5L86.8 218.5" stroke="#68758a" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="101" y="205" font-family="Microsoft YaHei, sans-serif" font-size="14" dominant-baseline="text-before-edge" fill="#252b35" font-weight="400">Pixel 8 · USB</text>
+<circle cx="267" cy="214" r="3" fill="#42a37d"/>
+<text x="101" y="232" font-family="Microsoft YaHei, sans-serif" font-size="11" dominant-baseline="text-before-edge" fill="#929aa6" font-weight="400">Android 15 · API 35</text>
+<text x="72" y="281" font-family="Microsoft YaHei, sans-serif" font-size="12" dominant-baseline="text-before-edge" fill="#87909e" font-weight="400">当前会话</text>
+<path d="M268.0 281.2L268.0 290.8" stroke="#87909e" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M263.2 286.0L272.8 286.0" stroke="#87909e" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<rect x="62" y="307" width="228" height="36" rx="7" fill="#eceff3"/>
+<rect x="77.4" y="318.4" width="11.200000000000001" height="11.200000000000001" rx="2" fill="#ffffff" stroke="#3977e8"/>
+<path d="M79.8 321.6L86.2 321.6" stroke="#3977e8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M79.8 324.0L86.2 324.0" stroke="#3977e8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M79.8 326.4L83.8 326.4" stroke="#3977e8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="100" y="316" font-family="Microsoft YaHei, sans-serif" font-size="14" dominant-baseline="text-before-edge" fill="#252b35" font-weight="600">游戏资源加载</text>
+<circle cx="271" cy="325" r="3" fill="#42a37d"/>
+<rect x="77.4" y="359.4" width="11.200000000000001" height="11.200000000000001" rx="2" fill="#ffffff" stroke="#949ca8"/>
+<path d="M79.8 362.6L86.2 362.6" stroke="#949ca8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M79.8 365.0L86.2 365.0" stroke="#949ca8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M79.8 367.4L83.8 367.4" stroke="#949ca8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="100" y="357" font-family="Microsoft YaHei, sans-serif" font-size="14" dominant-baseline="text-before-edge" fill="#626b79" font-weight="400">应用启动</text>
+<rect x="77.4" y="400.4" width="11.200000000000001" height="11.200000000000001" rx="2" fill="#ffffff" stroke="#949ca8"/>
+<path d="M79.8 403.6L86.2 403.6" stroke="#949ca8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M79.8 406.0L86.2 406.0" stroke="#949ca8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M79.8 408.4L83.8 408.4" stroke="#949ca8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="100" y="398" font-family="Microsoft YaHei, sans-serif" font-size="14" dominant-baseline="text-before-edge" fill="#626b79" font-weight="400">崩溃与异常</text>
+<text x="72" y="459" font-family="Microsoft YaHei, sans-serif" font-size="12" dominant-baseline="text-before-edge" fill="#87909e" font-weight="400">收藏筛选</text>
+<path d="M83.0 492.6L84.69282152660233 496.6700310562002" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M84.69282152660233 496.6700310562002L89.08676170428899 497.02229123600034" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M89.08676170428899 497.02229123600034L85.73904276693004 499.88996894379983" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M85.73904276693004 499.88996894379983L86.76182561467184 504.17770876399965" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M86.76182561467184 504.17770876399965L83.0 501.88" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M83.0 501.88L79.23817438532818 504.17770876399965" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M79.23817438532818 504.17770876399965L80.26095723306996 499.88996894379983" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M80.26095723306996 499.88996894379983L76.91323829571101 497.02229123600034" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M76.91323829571101 497.02229123600034L81.30717847339767 496.6700310562002" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M81.30717847339767 496.6700310562002L83.0 492.6" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="100" y="491" font-family="Microsoft YaHei, sans-serif" font-size="14" dominant-baseline="text-before-edge" fill="#606b7b" font-weight="400">游戏加载链路</text>
+<path d="M83.0 532.6L84.69282152660233 536.6700310562002" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M84.69282152660233 536.6700310562002L89.08676170428899 537.0222912360003" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M89.08676170428899 537.0222912360003L85.73904276693004 539.8899689437999" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M85.73904276693004 539.8899689437999L86.76182561467184 544.1777087639997" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M86.76182561467184 544.1777087639997L83.0 541.88" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M83.0 541.88L79.23817438532818 544.1777087639997" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M79.23817438532818 544.1777087639997L80.26095723306996 539.8899689437999" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M80.26095723306996 539.8899689437999L76.91323829571101 537.0222912360003" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M76.91323829571101 537.0222912360003L81.30717847339767 536.6700310562002" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M81.30717847339767 536.6700310562002L83.0 532.6" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="100" y="531" font-family="Microsoft YaHei, sans-serif" font-size="14" dominant-baseline="text-before-edge" fill="#606b7b" font-weight="400">仅错误与崩溃</text>
+<path d="M83.0 572.6L84.69282152660233 576.6700310562002" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M84.69282152660233 576.6700310562002L89.08676170428899 577.0222912360003" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M89.08676170428899 577.0222912360003L85.73904276693004 579.8899689437999" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M85.73904276693004 579.8899689437999L86.76182561467184 584.1777087639997" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M86.76182561467184 584.1777087639997L83.0 581.88" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M83.0 581.88L79.23817438532818 584.1777087639997" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M79.23817438532818 584.1777087639997L80.26095723306996 579.8899689437999" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M80.26095723306996 579.8899689437999L76.91323829571101 577.0222912360003" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M76.91323829571101 577.0222912360003L81.30717847339767 576.6700310562002" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M81.30717847339767 576.6700310562002L83.0 572.6" stroke="#8e98a8" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="100" y="571" font-family="Microsoft YaHei, sans-serif" font-size="14" dominant-baseline="text-before-edge" fill="#606b7b" font-weight="400">网络请求</text>
+<text x="72" y="638" font-family="Microsoft YaHei, sans-serif" font-size="12" dominant-baseline="text-before-edge" fill="#87909e" font-weight="400">最近会话</text>
+<circle cx="83.0" cy="679.0" r="5.6000000000000005" fill="#ffffff" stroke="#a0a7b2"/>
+<path d="M83.0 675.0L83.0 679.0" stroke="#a0a7b2" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M83.0 679.0L86.2 680.6" stroke="#a0a7b2" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="100" y="671" font-family="Microsoft YaHei, sans-serif" font-size="13" dominant-baseline="text-before-edge" fill="#737e8d" font-weight="400">启动性能.json</text>
+<circle cx="83.0" cy="719.0" r="5.6000000000000005" fill="#ffffff" stroke="#a0a7b2"/>
+<path d="M83.0 715.0L83.0 719.0" stroke="#a0a7b2" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M83.0 719.0L86.2 720.6" stroke="#a0a7b2" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="100" y="711" font-family="Microsoft YaHei, sans-serif" font-size="13" dominant-baseline="text-before-edge" fill="#737e8d" font-weight="400">Pixel 8 · 帧率分析</text>
+<circle cx="83.0" cy="759.0" r="5.6000000000000005" fill="#ffffff" stroke="#a0a7b2"/>
+<path d="M83.0 755.0L83.0 759.0" stroke="#a0a7b2" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M83.0 759.0L86.2 760.6" stroke="#a0a7b2" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="100" y="751" font-family="Microsoft YaHei, sans-serif" font-size="13" dominant-baseline="text-before-edge" fill="#737e8d" font-weight="400">OPPO · 支付回调</text>
+<path d="M72 972L280 972" stroke="#e7e9ed" stroke-width="1" fill="none" stroke-linecap="round"/>
+<circle cx="78" cy="997" r="3" fill="#42a37d"/>
+<text x="90" y="989" font-family="Microsoft YaHei, sans-serif" font-size="12" dominant-baseline="text-before-edge" fill="#74808f" font-weight="400">已连接 1 台设备</text>
+<text x="72" y="1020" font-family="Microsoft YaHei, sans-serif" font-size="11" dominant-baseline="text-before-edge" fill="#a0a7b2" font-weight="400">会话配置保存在本机</text>
+<text x="324" y="59" font-family="Microsoft YaHei, sans-serif" font-size="12" dominant-baseline="text-before-edge" fill="#87909e" font-weight="400">工作区  /  Android 调试</text>
+<text x="324" y="83" font-family="Microsoft YaHei, sans-serif" font-size="20" dominant-baseline="text-before-edge" fill="#252b35" font-weight="600">游戏资源加载</text>
+<rect x="492" y="85" width="55" height="22" rx="5" fill="#edf7f2"/>
+<circle cx="502" cy="96" r="2.5" fill="#31946d"/>
+<text x="511" y="89" font-family="Microsoft YaHei, sans-serif" font-size="10" dominant-baseline="text-before-edge" fill="#398869" font-weight="400">采集中</text>
+<rect x="1292" y="78" width="224" height="32" rx="6" fill="#ffffff" stroke="#e7e9ed"/>
+<rect x="1306.25" y="86.7" width="8.5" height="13.6" rx="2" fill="#ffffff" stroke="#626d7c"/>
+<path d="M1308.8 97.75L1312.2 97.75" stroke="#626d7c" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="1326" y="85" font-family="Microsoft YaHei, sans-serif" font-size="13" dominant-baseline="text-before-edge" fill="#566171" font-weight="400">Pixel 8 · USB 连接</text>
+<path d="M1499.1 91.8L1502.5 95.2" stroke="#87909e" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M1502.5 95.2L1505.9 91.8" stroke="#87909e" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<circle cx="1535.0" cy="95.0" r="1.1" fill="#808a98"/>
+<circle cx="1541.0" cy="95.0" r="1.1" fill="#808a98"/>
+<circle cx="1547.0" cy="95.0" r="1.1" fill="#808a98"/>
+<path d="M300 132L1909 132" stroke="#e7e9ed" stroke-width="1" fill="none" stroke-linecap="round"/>
+<rect x="324" y="150" width="1228" height="42" rx="8" fill="#ffffff" stroke="#d9dfe7"/>
+<path d="M339.7 165.6L352.3 165.6" stroke="#788696" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M352.3 165.6L346.9 171.9" stroke="#788696" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M346.9 171.9L346.9 176.4" stroke="#788696" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M346.9 176.4L344.2 178.2" stroke="#788696" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M344.2 178.2L344.2 171.9" stroke="#788696" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M344.2 171.9L339.7 165.6" stroke="#788696" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M369 160L369 182" stroke="#e9ecf0" stroke-width="1" fill="none" stroke-linecap="round"/>
+<text x="382" y="163" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#41536d" font-weight="400">AS.GameCdnPreload | AS.GamePlayStatsStore | AS.GameFeedLoadManager</text>
+<path d="M1461.1 167.1L1467.9 173.9" stroke="#9ba3af" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M1467.9 167.1L1461.1 173.9" stroke="#9ba3af" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="1483" y="164" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#8b95a3" font-weight="400">Aa</text>
+<path d="M1530.0 163.8L1531.9044242174275 168.37878493822518" stroke="#8897ad" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M1531.9044242174275 168.37878493822518L1536.847606917325 168.77507764050037" stroke="#8897ad" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M1536.847606917325 168.77507764050037L1533.0814231127963 172.00121506177484" stroke="#8897ad" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M1533.0814231127963 172.00121506177484L1534.2320538165059 176.82492235949962" stroke="#8897ad" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M1534.2320538165059 176.82492235949962L1530.0 174.24" stroke="#8897ad" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M1530.0 174.24L1525.7679461834941 176.82492235949962" stroke="#8897ad" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M1525.7679461834941 176.82492235949962L1526.9185768872037 172.00121506177484" stroke="#8897ad" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M1526.9185768872037 172.00121506177484L1523.152393082675 168.77507764050037" stroke="#8897ad" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M1523.152393082675 168.77507764050037L1528.0955757825725 168.37878493822518" stroke="#8897ad" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M1528.0955757825725 168.37878493822518L1530.0 163.8" stroke="#8897ad" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M334.95 214.4L334.95 224.6" stroke="#788391" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M340.05 214.4L340.05 224.6" stroke="#788391" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="353" y="212" font-family="Microsoft YaHei, sans-serif" font-size="13" dominant-baseline="text-before-edge" fill="#657182" font-weight="400">暂停</text>
+<path d="M405.25 216.1L413.75 216.1" stroke="#788391" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M406.95 213.55L412.05 213.55" stroke="#788391" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M406.1 216.95L406.95 225.45" stroke="#788391" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M406.95 225.45L412.05 225.45" stroke="#788391" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M412.05 225.45L412.9 216.95" stroke="#788391" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M408.65 218.65L408.65 222.9" stroke="#788391" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M410.35 218.65L410.35 222.9" stroke="#788391" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="425" y="212" font-family="Microsoft YaHei, sans-serif" font-size="13" dominant-baseline="text-before-edge" fill="#657182" font-weight="400">清空</text>
+<circle cx="479.8" cy="217.8" r="4.25" fill="#ffffff" stroke="#788391"/>
+<path d="M483.2 221.2L487.45 225.45" stroke="#788391" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="497" y="212" font-family="Microsoft YaHei, sans-serif" font-size="13" dominant-baseline="text-before-edge" fill="#657182" font-weight="400">查找</text>
+<path d="M547.55 215.25L559.45 215.25" stroke="#788391" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M547.55 218.65L556.9 218.65" stroke="#788391" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M556.9 218.65L558.6 220.35" stroke="#788391" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M558.6 220.35L558.6 222.05" stroke="#788391" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M558.6 222.05L556.05 223.75" stroke="#788391" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M556.05 223.75L550.1 223.75" stroke="#788391" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M550.1 223.75L552.65 221.2" stroke="#788391" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M550.1 223.75L552.65 226.3" stroke="#788391" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="569" y="212" font-family="Microsoft YaHei, sans-serif" font-size="13" dominant-baseline="text-before-edge" fill="#657182" font-weight="400">换行</text>
+<path d="M613 209L613 233" stroke="#e7e9ed" stroke-width="1" fill="none" stroke-linecap="round"/>
+<text x="631" y="212" font-family="Microsoft YaHei, sans-serif" font-size="13" dominant-baseline="text-before-edge" fill="#657182" font-weight="400">显示：最近 200 行</text>
+<path d="M764.2 218.6L767.0 221.4" stroke="#8994a1" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M767.0 221.4L769.8 218.6" stroke="#8994a1" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="794" y="212" font-family="Microsoft YaHei, sans-serif" font-size="13" dominant-baseline="text-before-edge" fill="#657182" font-weight="400">速度：即时</text>
+<path d="M879.2 218.6L882.0 221.4" stroke="#8994a1" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M882.0 221.4L884.8 218.6" stroke="#8994a1" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<rect x="1325.55" y="213.55" width="11.9" height="11.9" rx="1" fill="#ffffff" stroke="#7c8797"/>
+<path d="M1331.5 213.55L1331.5 225.45" stroke="#7c8797" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="1348" y="212" font-family="Microsoft YaHei, sans-serif" font-size="13" dominant-baseline="text-before-edge" fill="#657182" font-weight="400">分屏</text>
+<path d="M1406.4 218.65L1406.4 225.45" stroke="#7c8797" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M1406.4 225.45L1416.6 225.45" stroke="#7c8797" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M1416.6 225.45L1416.6 218.65" stroke="#7c8797" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M1411.5 222.05L1411.5 213.55" stroke="#7c8797" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M1411.5 213.55L1408.1 216.95" stroke="#7c8797" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M1411.5 213.55L1414.9 216.95" stroke="#7c8797" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="1428" y="212" font-family="Microsoft YaHei, sans-serif" font-size="13" dominant-baseline="text-before-edge" fill="#657182" font-weight="400">导出</text>
+<circle cx="1486.4" cy="219.5" r="0.935" fill="#7c8797"/>
+<circle cx="1491.5" cy="219.5" r="0.935" fill="#7c8797"/>
+<circle cx="1496.6" cy="219.5" r="0.935" fill="#7c8797"/>
+<text x="1508" y="212" font-family="Microsoft YaHei, sans-serif" font-size="13" dominant-baseline="text-before-edge" fill="#657182" font-weight="400">工具</text>
+<rect x="324" y="258" width="1228" height="35" rx="6" fill="#f7f8fa"/>
+<text x="336" y="268" font-family="Microsoft YaHei, sans-serif" font-size="12" dominant-baseline="text-before-edge" fill="#8b95a3" font-weight="400">时间</text>
+<text x="456" y="268" font-family="Microsoft YaHei, sans-serif" font-size="12" dominant-baseline="text-before-edge" fill="#8b95a3" font-weight="400">Tag</text>
+<text x="672" y="268" font-family="Microsoft YaHei, sans-serif" font-size="12" dominant-baseline="text-before-edge" fill="#8b95a3" font-weight="400">应用包名</text>
+<text x="890" y="268" font-family="Microsoft YaHei, sans-serif" font-size="12" dominant-baseline="text-before-edge" fill="#8b95a3" font-weight="400">级别</text>
+<text x="933" y="268" font-family="Microsoft YaHei, sans-serif" font-size="12" dominant-baseline="text-before-edge" fill="#8b95a3" font-weight="400">日志内容</text>
+<text x="336" y="303" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8491a1" font-weight="400">14:23:45.692</text>
+<text x="456" y="303" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#617d9c" font-weight="400">AS.GameCdnPreload</text>
+<text x="672" y="303" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#7d8795" font-weight="400">com.example.arc.billiards</text>
+<rect x="891" y="301" width="22" height="21" rx="4" fill="#edf4f7"/>
+<text x="898" y="304" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#65859a" font-weight="400">I</text>
+<text x="933" y="303" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#46697d" font-weight="400">stage=preload status=start scene=lobby assets=18</text>
+<text x="336" y="330" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8491a1" font-weight="400">14:23:45.716</text>
+<text x="456" y="330" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#617d9c" font-weight="400">AS.GameCdnPreload</text>
+<text x="672" y="330" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#7d8795" font-weight="400">com.example.arc.billiards</text>
+<rect x="891" y="328" width="22" height="21" rx="4" fill="#f0f2f5"/>
+<text x="898" y="331" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#929eae" font-weight="400">D</text>
+<text x="933" y="330" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8a94a3" font-weight="400">cache_hit key=table_classic_v3 size=1.24MB</text>
+<text x="336" y="357" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8491a1" font-weight="400">14:23:45.747</text>
+<text x="456" y="357" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#617d9c" font-weight="400">AS.GameCdnPreload</text>
+<text x="672" y="357" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#7d8795" font-weight="400">com.example.arc.billiards</text>
+<rect x="891" y="355" width="22" height="21" rx="4" fill="#edf4f7"/>
+<text x="898" y="358" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#65859a" font-weight="400">I</text>
+<text x="933" y="357" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#46697d" font-weight="400">GET https://cdn.example.com/billiards/cues/atlas.png 200</text>
+<text x="336" y="384" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8491a1" font-weight="400">14:23:45.801</text>
+<text x="456" y="384" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#617d9c" font-weight="400">AS.GameCdnPreload</text>
+<text x="672" y="384" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#7d8795" font-weight="400">com.example.arc.billiards</text>
+<rect x="891" y="382" width="22" height="21" rx="4" fill="#edf4f7"/>
+<text x="898" y="385" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#65859a" font-weight="400">I</text>
+<text x="933" y="384" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#46697d" font-weight="400">stage=download status=completed duration_ms=109</text>
+<text x="336" y="411" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8491a1" font-weight="400">14:23:45.912</text>
+<text x="456" y="411" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#617d9c" font-weight="400">AS.GamePlayStatsStore</text>
+<text x="672" y="411" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#7d8795" font-weight="400">com.example.arc.billiards</text>
+<rect x="891" y="409" width="22" height="21" rx="4" fill="#f0f2f5"/>
+<text x="898" y="412" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#929eae" font-weight="400">D</text>
+<text x="933" y="411" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8a94a3" font-weight="400">session_id=demo_1024 event=scene_enter scene=lobby</text>
+<text x="336" y="438" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8491a1" font-weight="400">14:23:46.008</text>
+<text x="456" y="438" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#617d9c" font-weight="400">AS.GamePlayStatsStore</text>
+<text x="672" y="438" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#7d8795" font-weight="400">com.example.arc.billiards</text>
+<rect x="891" y="436" width="22" height="21" rx="4" fill="#edf4f7"/>
+<text x="898" y="439" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#65859a" font-weight="400">I</text>
+<text x="933" y="438" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#46697d" font-weight="400">stage=stats status=flush batch_size=12 result=ok</text>
+<text x="336" y="465" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8491a1" font-weight="400">14:23:46.143</text>
+<text x="456" y="465" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#617d9c" font-weight="400">AS.GameCdnPreload</text>
+<text x="672" y="465" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#7d8795" font-weight="400">com.example.arc.billiards</text>
+<rect x="891" y="463" width="22" height="21" rx="4" fill="#edf4f7"/>
+<text x="898" y="466" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#65859a" font-weight="400">I</text>
+<text x="933" y="465" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#46697d" font-weight="400">asset=ball_texture progress=12/18 source=disk_cache</text>
+<text x="336" y="492" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8491a1" font-weight="400">14:23:46.219</text>
+<text x="456" y="492" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#617d9c" font-weight="400">AS.GameCdnPreload</text>
+<text x="672" y="492" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#7d8795" font-weight="400">com.example.arc.billiards</text>
+<rect x="891" y="490" width="22" height="21" rx="4" fill="#fff3da"/>
+<text x="898" y="493" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#b58a3a" font-weight="400">W</text>
+<text x="933" y="492" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#a77522" font-weight="400">cache_miss key=cue_preview fallback=remote</text>
+<text x="336" y="519" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8491a1" font-weight="400">14:23:46.367</text>
+<text x="456" y="519" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#617d9c" font-weight="400">AS.GameCdnPreload</text>
+<text x="672" y="519" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#7d8795" font-weight="400">com.example.arc.billiards</text>
+<rect x="891" y="517" width="22" height="21" rx="4" fill="#edf4f7"/>
+<text x="898" y="520" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#65859a" font-weight="400">I</text>
+<text x="933" y="519" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#46697d" font-weight="400">GET https://cdn.example.com/billiards/cues/preview.webp 200</text>
+<text x="336" y="546" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8491a1" font-weight="400">14:23:46.480</text>
+<text x="456" y="546" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#617d9c" font-weight="400">AS.GameCdnPreload</text>
+<text x="672" y="546" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#7d8795" font-weight="400">com.example.arc.billiards</text>
+<rect x="891" y="544" width="22" height="21" rx="4" fill="#f0f2f5"/>
+<text x="898" y="547" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#929eae" font-weight="400">D</text>
+<text x="933" y="546" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8a94a3" font-weight="400">stage=decode width=1024 height=1024 duration_ms=23</text>
+<text x="336" y="573" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8491a1" font-weight="400">14:23:46.622</text>
+<text x="456" y="573" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#617d9c" font-weight="400">AS.GameFeedLoadManager</text>
+<text x="672" y="573" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#7d8795" font-weight="400">com.example.arc.billiards</text>
+<rect x="891" y="571" width="22" height="21" rx="4" fill="#edf4f7"/>
+<text x="898" y="574" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#65859a" font-weight="400">I</text>
+<text x="933" y="573" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#46697d" font-weight="400">stage=feed_load status=request placement=home_feed</text>
+<text x="336" y="600" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8491a1" font-weight="400">14:23:46.804</text>
+<text x="456" y="600" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#617d9c" font-weight="400">AS.GameFeedLoadManager</text>
+<text x="672" y="600" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#7d8795" font-weight="400">com.example.arc.billiards</text>
+<rect x="891" y="598" width="22" height="21" rx="4" fill="#f0f2f5"/>
+<text x="898" y="601" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#929eae" font-weight="400">D</text>
+<text x="933" y="600" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8a94a3" font-weight="400">request_id=demo_8f21 retry=0 timeout_ms=3000</text>
+<text x="336" y="627" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8491a1" font-weight="400">14:23:47.011</text>
+<text x="456" y="627" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#617d9c" font-weight="400">AS.GamePlayStatsStore</text>
+<text x="672" y="627" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#7d8795" font-weight="400">com.example.arc.billiards</text>
+<rect x="891" y="625" width="22" height="21" rx="4" fill="#edf4f7"/>
+<text x="898" y="628" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#65859a" font-weight="400">I</text>
+<text x="933" y="627" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#46697d" font-weight="400">event=resource_ready ready_count=18 total_count=18</text>
+<text x="336" y="654" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8491a1" font-weight="400">14:23:47.063</text>
+<text x="456" y="654" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#617d9c" font-weight="400">AS.GameCdnPreload</text>
+<text x="672" y="654" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#7d8795" font-weight="400">com.example.arc.billiards</text>
+<rect x="891" y="652" width="22" height="21" rx="4" fill="#edf4f7"/>
+<text x="898" y="655" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#65859a" font-weight="400">I</text>
+<text x="933" y="654" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#46697d" font-weight="400">stage=preload status=completed duration_ms=1371</text>
+<text x="336" y="681" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8491a1" font-weight="400">14:23:48.142</text>
+<text x="456" y="681" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#617d9c" font-weight="400">AS.GameFeedLoadManager</text>
+<text x="672" y="681" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#7d8795" font-weight="400">com.example.arc.billiards</text>
+<rect x="891" y="679" width="22" height="21" rx="4" fill="#fff3da"/>
+<text x="898" y="682" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#b58a3a" font-weight="400">W</text>
+<text x="933" y="681" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#a77522" font-weight="400">stage=feed_load status=slow elapsed_ms=1338</text>
+<rect x="324" y="703" width="1228" height="28" rx="0" fill="#eaf1ff"/>
+<rect x="324" y="703" width="3" height="28" rx="0" fill="#5b8fee"/>
+<text x="336" y="708" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8491a1" font-weight="400">14:23:49.810</text>
+<text x="456" y="708" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#617d9c" font-weight="400">AS.GameFeedLoadManager</text>
+<text x="672" y="708" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#7d8795" font-weight="400">com.example.arc.billiards</text>
+<rect x="891" y="706" width="22" height="21" rx="4" fill="#ffe8eb"/>
+<text x="898" y="709" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#d36470" font-weight="400">E</text>
+<text x="933" y="708" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#ce5563" font-weight="400">stage=feed_load status=failed reason=timeout</text>
+<text x="933" y="735" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#bb6671" font-weight="400">java.net.SocketTimeoutException: Read timed out</text>
+<text x="933" y="762" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#bb6671" font-weight="400">    at com.example.arc.feed.FeedClient.fetch(FeedClient.java:128)</text>
+<text x="933" y="789" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#bb6671" font-weight="400">    at com.example.arc.feed.FeedLoader.run(FeedLoader.java:64)</text>
+<text x="336" y="816" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8491a1" font-weight="400">14:23:49.835</text>
+<text x="456" y="816" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#617d9c" font-weight="400">AS.GameFeedLoadManager</text>
+<text x="672" y="816" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#7d8795" font-weight="400">com.example.arc.billiards</text>
+<rect x="891" y="814" width="22" height="21" rx="4" fill="#edf4f7"/>
+<text x="898" y="817" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#65859a" font-weight="400">I</text>
+<text x="933" y="816" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#46697d" font-weight="400">stage=retry attempt=1 delay_ms=1000</text>
+<text x="336" y="843" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8491a1" font-weight="400">14:23:49.912</text>
+<text x="456" y="843" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#617d9c" font-weight="400">AS.GamePlayStatsStore</text>
+<text x="672" y="843" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#7d8795" font-weight="400">com.example.arc.billiards</text>
+<rect x="891" y="841" width="22" height="21" rx="4" fill="#f0f2f5"/>
+<text x="898" y="844" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#929eae" font-weight="400">D</text>
+<text x="933" y="843" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8a94a3" font-weight="400">event=feed_load_error code=TIMEOUT retry_scheduled=true</text>
+<text x="336" y="870" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8491a1" font-weight="400">14:23:50.838</text>
+<text x="456" y="870" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#617d9c" font-weight="400">AS.GameFeedLoadManager</text>
+<text x="672" y="870" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#7d8795" font-weight="400">com.example.arc.billiards</text>
+<rect x="891" y="868" width="22" height="21" rx="4" fill="#edf4f7"/>
+<text x="898" y="871" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#65859a" font-weight="400">I</text>
+<text x="933" y="870" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#46697d" font-weight="400">stage=feed_load status=request retry=1</text>
+<text x="336" y="897" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8491a1" font-weight="400">14:23:51.103</text>
+<text x="456" y="897" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#617d9c" font-weight="400">AS.GameFeedLoadManager</text>
+<text x="672" y="897" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#7d8795" font-weight="400">com.example.arc.billiards</text>
+<rect x="891" y="895" width="22" height="21" rx="4" fill="#edf4f7"/>
+<text x="898" y="898" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#65859a" font-weight="400">I</text>
+<text x="933" y="897" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#46697d" font-weight="400">stage=feed_load status=success items=6 duration_ms=265</text>
+<text x="336" y="924" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8491a1" font-weight="400">14:23:51.184</text>
+<text x="456" y="924" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#617d9c" font-weight="400">AS.GamePlayStatsStore</text>
+<text x="672" y="924" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#7d8795" font-weight="400">com.example.arc.billiards</text>
+<rect x="891" y="922" width="22" height="21" rx="4" fill="#f0f2f5"/>
+<text x="898" y="925" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#929eae" font-weight="400">D</text>
+<text x="933" y="924" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8a94a3" font-weight="400">event=feed_visible placement=home_feed count=6</text>
+<text x="336" y="951" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#8491a1" font-weight="400">14:23:51.308</text>
+<text x="456" y="951" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#617d9c" font-weight="400">AS.GamePlayStatsStore</text>
+<text x="672" y="951" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#7d8795" font-weight="400">com.example.arc.billiards</text>
+<rect x="891" y="949" width="22" height="21" rx="4" fill="#edf4f7"/>
+<text x="898" y="952" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#65859a" font-weight="400">I</text>
+<text x="933" y="951" font-family="Consolas, monospace" font-size="14" dominant-baseline="text-before-edge" fill="#46697d" font-weight="400">stage=stats status=flush batch_size=4 result=ok</text>
+<rect x="324" y="1001" width="1228" height="6" rx="3" fill="#f3f5f7"/>
+<rect x="324" y="1001" width="407" height="6" rx="3" fill="#cbd2dc"/>
+<rect x="1577" y="153" width="320" height="856" rx="12" fill="#f2f3f6"/>
+<rect x="1576" y="150" width="320" height="856" rx="12" fill="#ffffff" stroke="#e7e9ed"/>
+<text x="1596" y="169" font-family="Microsoft YaHei, sans-serif" font-size="15" dominant-baseline="text-before-edge" fill="#252b35" font-weight="600">日志详情</text>
+<rect x="1858.7" y="170.7" width="12.6" height="12.6" rx="1" fill="#ffffff" stroke="#969fac"/>
+<path d="M1865.0 170.7L1865.0 183.3" stroke="#969fac" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M1596 206L1876 206" stroke="#e7e9ed" stroke-width="1" fill="none" stroke-linecap="round"/>
+<rect x="1596" y="227" width="64" height="26" rx="6" fill="#fff0f2"/>
+<circle cx="1607" cy="240" r="3" fill="#d3606c"/>
+<text x="1617" y="233" font-family="Microsoft YaHei, sans-serif" font-size="12" dominant-baseline="text-before-edge" fill="#c15b68" font-weight="400">错误</text>
+<text x="1596" y="276" font-family="Microsoft YaHei, sans-serif" font-size="12" dominant-baseline="text-before-edge" fill="#87909e" font-weight="400">时间</text>
+<text x="1596" y="300" font-family="Consolas, monospace" font-size="13" dominant-baseline="text-before-edge" fill="#48596c" font-weight="400">2026-10-15 14:23:49.810</text>
+<text x="1596" y="341" font-family="Microsoft YaHei, sans-serif" font-size="12" dominant-baseline="text-before-edge" fill="#87909e" font-weight="400">应用包名</text>
+<text x="1596" y="366" font-family="Consolas, monospace" font-size="13" dominant-baseline="text-before-edge" fill="#48596c" font-weight="400">com.example.arc.billiards</text>
+<text x="1596" y="407" font-family="Microsoft YaHei, sans-serif" font-size="12" dominant-baseline="text-before-edge" fill="#87909e" font-weight="400">Tag</text>
+<text x="1596" y="432" font-family="Consolas, monospace" font-size="13" dominant-baseline="text-before-edge" fill="#48596c" font-weight="400">AS.GameFeedLoadManager</text>
+<text x="1596" y="473" font-family="Microsoft YaHei, sans-serif" font-size="12" dominant-baseline="text-before-edge" fill="#87909e" font-weight="400">进程 / 线程</text>
+<text x="1596" y="499" font-family="Consolas, monospace" font-size="13" dominant-baseline="text-before-edge" fill="#48596c" font-weight="400">12847 / 29105</text>
+<path d="M1596 539L1876 539" stroke="#e7e9ed" stroke-width="1" fill="none" stroke-linecap="round"/>
+<text x="1596" y="561" font-family="Microsoft YaHei, sans-serif" font-size="13" dominant-baseline="text-before-edge" fill="#252b35" font-weight="600">完整正文</text>
+<rect x="1862.6" y="563.8" width="8.0" height="8.8" rx="1" fill="#ffffff" stroke="#8c99aa"/>
+<path d="M1860.2 569.4L1859.4 569.4" stroke="#8c99aa" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M1859.4 569.4L1859.4 561.4" stroke="#8c99aa" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M1859.4 561.4L1866.6 561.4" stroke="#8c99aa" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="1596" y="597" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#657184" font-weight="400">stage=feed_load</text>
+<text x="1596" y="617" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#657184" font-weight="400">status=failed</text>
+<text x="1596" y="637" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#657184" font-weight="400">reason=timeout</text>
+<text x="1596" y="657" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#657184" font-weight="400"></text>
+<text x="1596" y="677" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#657184" font-weight="400">java.net.SocketTimeoutException:</text>
+<text x="1596" y="697" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#657184" font-weight="400">Read timed out</text>
+<text x="1596" y="717" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#657184" font-weight="400"></text>
+<text x="1596" y="737" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#657184" font-weight="400">at com.example.arc.feed.</text>
+<text x="1596" y="757" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#657184" font-weight="400">  FeedClient.fetch(</text>
+<text x="1596" y="777" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#657184" font-weight="400">  FeedClient.java:128)</text>
+<text x="1596" y="797" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#657184" font-weight="400"></text>
+<text x="1596" y="817" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#657184" font-weight="400">at com.example.arc.feed.</text>
+<text x="1596" y="837" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#657184" font-weight="400">  FeedLoader.run(</text>
+<text x="1596" y="857" font-family="Consolas, monospace" font-size="12" dominant-baseline="text-before-edge" fill="#657184" font-weight="400">  FeedLoader.java:64)</text>
+<text x="1596" y="900" font-family="Microsoft YaHei, sans-serif" font-size="11" dominant-baseline="text-before-edge" fill="#a2aab6" font-weight="400">正文自动换行</text>
+<rect x="1596" y="936" width="120" height="32" rx="6" fill="#ffffff" stroke="#e7e9ed"/>
+<rect x="1611.95" y="948.1" width="8.5" height="9.35" rx="1" fill="#ffffff" stroke="#626d7c"/>
+<path d="M1609.4 954.05L1608.55 954.05" stroke="#626d7c" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M1608.55 954.05L1608.55 945.55" stroke="#626d7c" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<path d="M1608.55 945.55L1616.2 945.55" stroke="#626d7c" stroke-width="1.35" fill="none" stroke-linecap="round"/>
+<text x="1630" y="943" font-family="Microsoft YaHei, sans-serif" font-size="13" dominant-baseline="text-before-edge" fill="#566171" font-weight="400">复制正文</text>
+<rect x="1726" y="936" width="148" height="32" rx="6" fill="#ffffff" stroke="#e7e9ed"/>
+<text x="1738" y="943" font-family="Microsoft YaHei, sans-serif" font-size="13" dominant-baseline="text-before-edge" fill="#566171" font-weight="400">复制完整日志</text>
+<path d="M300 1030L1909 1030" stroke="#e7e9ed" stroke-width="1" fill="none" stroke-linecap="round"/>
+<circle cx="330" cy="1050" r="3" fill="#43a381"/>
+<text x="341" y="1042" font-family="Microsoft YaHei, sans-serif" font-size="12" dominant-baseline="text-before-edge" fill="#7e8998" font-weight="400">采集中</text>
+<path d="M394 1040L394 1060" stroke="#e7e9ed" stroke-width="1" fill="none" stroke-linecap="round"/>
+<text x="410" y="1042" font-family="Microsoft YaHei, sans-serif" font-size="12" dominant-baseline="text-before-edge" fill="#8793a2" font-weight="400">跟随最新日志</text>
+<text x="1536" y="1042" font-family="Microsoft YaHei, sans-serif" font-size="12" dominant-baseline="text-before-edge" fill="#8d97a5" font-weight="400">已显示 200 / 14,213 条 · 缓存 14,213 条</text>
+</svg>

@@ -1,0 +1,10 @@
+#!/bin/bash
+set -eu
+CONTENTS="$(cd "$(dirname "$0")/.." && pwd)"
+APP_HOME="$CONTENTS/Resources"
+JAVA="$CONTENTS/runtime/Contents/Home/bin/java"
+export SSL_CERT_FILE="$APP_HOME/network/runtime/lib/python3.12/site-packages/certifi/cacert.pem"
+export PYTHONNOUSERSITE=1
+unset PYTHONHOME PYTHONPATH
+cd "$APP_HOME"
+exec "$JAVA" --enable-native-access=ALL-UNNAMED -Xms64m -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=20 -XX:G1PeriodicGCInterval=30000 -XX:+G1PeriodicGCInvokesConcurrent -XX:+UseStringDeduplication "-Dloglens.home=$APP_HOME" "-Xdock:name=日志镜 · LogLens" "-Xdock:icon=$APP_HOME/icon.png" -cp "$APP_HOME/app/loglens.jar:$APP_HOME/app/r8.jar:$APP_HOME/app/terminal/*" com.loglens.desktop.MacLauncher "$@"

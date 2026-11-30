@@ -1,0 +1,41 @@
+package com.loglens.desktop;
+
+import com.loglens.core.Record;
+import javax.swing.*;
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+import javax.imageio.ImageIO;
+
+/** Real VIEW commands go only to the isolated fake executable, never a phone. */
+public final class QrDeviceJumpTest {
+    static int checks;static Desktop d;static NetworkWorkspace n;static QrGenerator q;
+    static void check(boolean value,String reason){checks++;if(!value)throw new AssertionError(reason);}
+    static void edt(Runnable r)throws Exception{SwingUtilities.invokeAndWait(r);}
+    static void settle(boolean generation)throws Exception{long end=System.nanoTime()+8_000_000_000L;boolean[] done={false};while(System.nanoTime()<end){edt(()->done[0]=generation?q.worker==null:q.jumpWorker==null);if(done[0])return;Thread.sleep(20);}throw new AssertionError("worker did not finish");}
+    static long count(String text){return text.trim().isEmpty()?0:text.trim().split("\\r?\\n").length;}
+    static String text(Path p)throws Exception{return Files.exists(p)?new String(Files.readAllBytes(p),StandardCharsets.UTF_8):"";}
+    static boolean visible(Component c){Rectangle r=new Rectangle(0,0,c.getWidth(),c.getHeight());for(Component at=c;at!=d.root;){if(!at.isVisible()||at.getParent()==null)return false;r=SwingUtilities.convertRectangle(at,r,at.getParent());at=at.getParent();if(!new Rectangle(0,0,at.getWidth(),at.getHeight()).contains(r))return false;}return r.width>0&&r.height>0;}
+    public static void main(String[] args){try{
+        Path out=Paths.get(args[1]).toAbsolutePath();Files.createDirectories(out);Path fixture=Files.createTempDirectory(out,"fake-");Path fake=fixture.resolve("FakeDeepLinkAdb.exe");Files.copy(Paths.get(args[0]),fake);Path trace=fixture.resolve("deeplink-commands.txt");System.setProperty("loglens.statePath",out.resolve("workspace.json").toString());
+        Desktop.DeviceInfo a=new Desktop.DeviceInfo("QR-FIXTURE-A","Android A",true,"device"),b=new Desktop.DeviceInfo("QR-FIXTURE-B","Android B",true,"device"),ios=new Desktop.DeviceInfo("ios:QR-FIXTURE","iPhone",true,"device");
+        String original="demo://slow-fixture?token=a%2Fb&name=中文&quote=it's&shell=$(echo%20no)#tail";
+        edt(()->{Desktop.theme();d=new Desktop(true,new Adb(fake.toString()));d.refreshTimer.stop();d.available=Arrays.asList(a,b,ios);d.active.serial=a.serial;d.active.queryText.setText("tag:Retained");d.active.buffer.add(new Record(1,1,1,"D","Retained","unchanged log"));d.workspace.showNetwork("qrcode");n=d.workspace.network;n.flush.stop();q=n.qr;
+            check(q.device.getItemCount()==2&&q.device.getSelectedItem()==a,"Android only, current device selected initially");check(!q.jump.isEnabled(),"empty input disables jump");check(n.bridge.process==null,"opening tool starts no proxy process");q.input.setText(original);check(q.jump.isEnabled()&&q.code==null,"jump available without QR generation");
+            q.jump.doClick();check(q.jumping&&!q.jump.isEnabled()&&q.generate.isEnabled(),"asynchronous jump does not block QR generation");q.jump();q.device.setSelectedItem(b);q.input.setText("https://example.com/next?x=1");check(q.jumpWorker!=null,"UI edits and selection work while command is pending");
+        });settle(false);String first=text(trace);check(count(first)==1,"duplicate action while busy sends no extra command");check(first.contains("-s\tQR-FIXTURE-A\tshell\tam\tstart\t-W\t-a\tandroid.intent.action.VIEW\t-d\t"+ApplicationService.shellQuote(DeepLinkModel.validate(original))),"immutable original device and safely quoted whole URI");
+        edt(()->{check(q.device.getSelectedItem()==b&&q.jumpFeedback.getText().contains("Android A")&&q.jumpFeedback.getText().contains("输入已修改"),"completion identifies actual target and edited input");check(!d.applications.busy(a.serial),"device guard released after completion");q.generate.doClick();});settle(true);
+        QrGenerator.Code[] code={null};edt(()->{code[0]=q.code;check(code[0]!=null&&q.copy.isEnabled()&&q.save.isEnabled(),"QR generation and exports still available");q.jump.doClick();});settle(false);
+        String second=text(trace);check(count(second)==2&&second.contains("-s\tQR-FIXTURE-B"),"next command uses explicitly selected other device");
+        edt(()->{check(q.code==code[0]&&q.input.getText().equals("https://example.com/next?x=1"),"jump preserves input and generated QR");ApplicationService.Target t=new ApplicationService.Target(b,null);check(d.applications.acquire(t),"fixture acquires shared operation guard");q.jump();check(q.jumpWorker==null&&q.jumpFeedback.getText().contains("其他应用操作"),"shared application busy state prevents concurrent jump");d.applications.release(t);
+            d.available=Collections.singletonList(a);q.refreshDevices();Desktop.DeviceInfo selected=(Desktop.DeviceInfo)q.device.getSelectedItem();check(selected.serial.equals(b.serial)&&!selected.online&&!q.jump.isEnabled(),"offline selected device retained, no silent reroute");q.jump();check(q.jumpWorker==null&&q.jumpFeedback.getText().contains("在线 Android"),"stale/offline action rejected");check(q.code==code[0],"device refresh preserves QR image");d.available=Arrays.asList(a,b,ios);q.refreshDevices();check(q.device.getSelectedItem()==b&&q.jump.isEnabled(),"same device reconnect restores action");q.input.setText("not a link");q.jump();check(q.jumpWorker==null,"malformed link rejected before command");
+        });check(count(text(trace))==2,"busy, offline and malformed paths send nothing");
+        edt(()->{q.input.setText("demo://unhandled-fixture");q.jump.doClick();});settle(false);edt(()->{check(q.jumpFeedback.getText().startsWith("跳转失败")&&q.jumpFeedback.getText().contains("unable to resolve"),"missing handler reports device error");q.input.setText("demo://timeout-fixture");q.jump.doClick();});settle(false);
+        edt(()->{check(q.jumpFeedback.getText().startsWith("跳转失败")&&!d.applications.busy(b.serial),"status timeout reports failure and releases guard");q.input.setText("https://example.com/preview");q.generate.doClick();});settle(true);
+        edt(()->{try{for(int width:new int[]{1920,1366,800}){d.root.setSize(width,900);for(int i=0;i<10;i++){ReferencePreview.invalidate(d.root);Desktop.layout(d.root);}check(visible(q.generate)&&visible(q.device)&&visible(q.jump),"device and jump visible below generate at "+width);check(visible(q.jumpStatusView),"jump status visible without scrolling at "+width);Point g=SwingUtilities.convertPoint(q.generate,0,0,d.root),j=SwingUtilities.convertPoint(q.jump,0,0,d.root);check(j.y>=g.y+q.generate.getHeight(),"jump row is under QR generation at "+width);BufferedImage image=new BufferedImage(width,900,BufferedImage.TYPE_INT_RGB);Graphics2D graphics=image.createGraphics();d.root.paint(graphics);graphics.dispose();ImageIO.write(image,"png",out.resolve("qr-device-jump-"+width+".png").toFile());}
+            d.available=Collections.singletonList(ios);QrGenerator empty=new QrGenerator(d);empty.input.setText("https://example.com");check(empty.device.getItemCount()==0&&!empty.device.isEnabled()&&!empty.jump.isEnabled(),"iOS-only environment has no unsupported target");empty.close();q.close();q.jump();check(q.jumpWorker==null&&!q.jump.isEnabled(),"closed tool sends no further command");check(d.sessions.size()==1&&d.active.serial.equals(a.serial)&&d.active.queryText.getText().equals("tag:Retained")&&d.active.buffer.size()==1,"log session, device, query and cached logs untouched");check(n.bridge.process==null,"all QR and device actions leave network engine idle");for(Desktop.Session s:d.sessions){s.halt(false);s.editor.disposeQueue();}d.work.shutdownNow();d.logFilterWork.shutdownNow();d.monitor.shutdownNow();}catch(Exception e){throw new RuntimeException(e);}});
+        Files.write(out.resolve("validation.json"),("{\"result\":\"PASS\",\"checks\":"+checks+",\"fixtureOnly\":true,\"fixedDeviceJump\":true,\"offlineTargetRetained\":true,\"qrAndLogsPreserved\":true,\"responsiveControls\":true}").getBytes(StandardCharsets.UTF_8));System.out.println("PASS QR device jump: "+checks+" assertions; explicit fixed-target VIEW, busy/offline/errors, preserved QR/logs and responsive entry");System.exit(0);
+    }catch(Throwable error){error.printStackTrace();System.exit(1);}}
+}

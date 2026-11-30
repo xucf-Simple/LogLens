@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+APP_HOME="$(cd "$(dirname "$0")/.." && pwd)"
+exec "$APP_HOME/network/runtime/bin/python3" -I -B -u "$APP_HOME/media/recording_bridge.py" "$@"

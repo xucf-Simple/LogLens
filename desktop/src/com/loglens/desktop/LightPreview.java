@@ -1,0 +1,21 @@
+package com.loglens.desktop;
+import com.loglens.core.Record;
+import javax.swing.*;
+import java.awt.*;
+import java.awt.image.BufferedImage;
+import javax.imageio.ImageIO;
+import java.io.File;
+
+/** Offline rendering of actual Swing controls using fictional logs only. */
+final class LightPreview {
+    static void layout(Desktop d){for(int i=0;i<5;i++){ReferencePreview.invalidate(d.root);Desktop.layout(d.root);}}
+    static Desktop fixture(){Desktop d=new Desktop(true);Desktop.DeviceInfo device=new Desktop.DeviceInfo("DEMO-USB","Pixel 8 · USB",true,"device");d.available.add(device);Desktop.Session s=d.active;s.device.addItem(device);d.tabs.setTitleAt(0,"游戏资源加载");d.installTabHeader(0);s.api=35;s.recordSupported=true;s.serial=device.serial;s.applications.update();s.applications.selected=new AppInfo("com.example.arc.billiards","Arc 台球 · 测试版","1.8.0","10800","");s.applications.selectedDevice=device.serial;s.applications.verified=true;s.applications.update();
+        String filter="AS.GameCdnPreload | AS.GamePlayStatsStore | AS.GameFeedLoadManager";d.favorites.add(filter);d.favorites.add("level:ERROR | is:crash");d.favorites.add("tag:Network");d.remember("package:com.example.arc.billiards level:WARN");d.remember("tag:AS.GameCdnPreload");
+        for(int i=0;i<100;i++){String tag=i%3==0?"AS.GameCdnPreload":i%3==1?"AS.GamePlayStatsStore":"AS.GameFeedLoadManager";String message=i%7==0?"GET https://cdn.example.com/billiards/cues/preview.webp status=200 duration_ms=109":"stage=feed_load status=success request_id=demo_"+i+" items=6 duration_ms=265";if(i==15)message="stage=feed_load status=failed reason=timeout\njava.net.SocketTimeoutException: Read timed out\n    at com.example.arc.feed.FeedClient.fetch(FeedClient.java:128)\n    at com.example.arc.feed.FeedLoader.run(FeedLoader.java:64)";Record row=new Record(1792045425000L+i*123,12847,29105,i==15?"E":i%9==0?"W":i%3==0?"D":"I",tag,message);row.app="com.example.arc.billiards";s.buffer.add(row);}s.queryText.setText(filter);s.refresh();d.workspace.refresh();return d;
+    }
+    static void write(File target)throws Exception{Desktop d=fixture();Desktop.Session s=d.active;d.newTab();d.tabs.setTitleAt(1,"应用启动");d.installTabHeader(1);d.newTab();d.tabs.setTitleAt(2,"崩溃与异常");d.installTabHeader(2);d.tabs.setSelectedIndex(0);d.root.setSize(1920,1080);layout(d);s.editor.follow=false;s.editor.text.setCaretPosition(s.editor.marks.get(15).body);s.chrome.details.select(s.editor.selected(),s.editor.format);s.editor.scroll.getViewport().setViewPosition(new Point(0,0));s.updateActions();layout(d);paint(d.root,target,null);
+        s.chrome.showDetails=false;layout(d);JPopupMenu history=s.createHistoryMenu();for(Component c:history.getComponents())if(c instanceof HistoryEntry){HistoryEntry h=(HistoryEntry)c;int count=0;com.loglens.core.Query q=com.loglens.core.Query.compile(h.query);for(Record r:s.buffer.snapshot())if(q.matches(r))count++;h.count(count);}history.setSize(history.getPreferredSize());Desktop.layout(history);File wide=new File(target.getParentFile(),"light-wide-preview.png");paintWithHistory(d,s,wide,history);d.work.shutdownNow();d.monitor.shutdownNow();
+    }
+    static void paintWithHistory(Desktop d,Desktop.Session s,File target,JPopupMenu popup)throws Exception{BufferedImage image=new BufferedImage(d.root.getWidth(),d.root.getHeight(),BufferedImage.TYPE_INT_RGB);Graphics2D g=image.createGraphics();d.root.paint(g);Point p=SwingUtilities.convertPoint(s.historyButton,0,s.historyButton.getHeight(),d.root);Graphics2D menu=(Graphics2D)g.create();menu.translate(p.x,p.y);popup.paint(menu);menu.dispose();g.dispose();ImageIO.write(image,"png",target);}
+    static void paint(JComponent component,File target,JPopupMenu popup)throws Exception{BufferedImage image=new BufferedImage(component.getWidth(),component.getHeight(),BufferedImage.TYPE_INT_RGB);Graphics2D g=image.createGraphics();g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,RenderingHints.VALUE_TEXT_ANTIALIAS_ON);g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);component.paint(g);if(popup!=null){Graphics2D menu=(Graphics2D)g.create();menu.translate(324,142);popup.paint(menu);menu.dispose();}g.dispose();ImageIO.write(image,"png",target);}
+}

@@ -1,0 +1,27 @@
+{
+  "version": "0.3.3",
+  "method": "Single controlled headless Swing document workload on this machine. Not real-device FPS or a stable statistical benchmark. 3000 existing records, append 100, remove 50 from retained prefix; same standard fields enabled in both versions.",
+  "baseline_0.3.2": {
+    "rows": 3000,
+    "initial_ms": 445,
+    "append_100_ms": 26,
+    "trim_50_ms": 289,
+    "append_restyled_chars": 380190,
+    "trim_restyled_chars": 374150
+  },
+  "after_0.3.3": {
+    "rows": 3000,
+    "initial_ms": 391,
+    "append_100_ms": 11,
+    "trim_50_ms": 2,
+    "append_restyled_chars": 12300,
+    "trim_restyled_chars": 0
+  },
+  "functional_checks": [
+    "5000 queued records retained in order, event queue heartbeat between rendering batches",
+    "Latest filter supersedes stale worker result",
+    "Log metadata visible by default and legacy workspace migrated",
+    "Manual historical viewport remains anchored after incoming logs and incremental eviction",
+    "URL styles and raw multiline records retained after document prefix removal"
+  ]
+}

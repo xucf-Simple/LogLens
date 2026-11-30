@@ -1,0 +1,47 @@
+[
+  {
+    "file": "android-api.jar",
+    "url": "https://repo.maven.apache.org/maven2/org/robolectric/android-all/15-robolectric-12650502/android-all-15-robolectric-12650502.jar",
+    "sha256": "6c0670454f6fcee9f1b17aa393e81d71bf26e7e6ae7c5777ed3924b062191d5b"
+  },
+  {
+    "file": "annotation.jar",
+    "url": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation/1.3.0/annotation-1.3.0.jar",
+    "sha256": "97dc45afefe3a1e421da42b8b6e9f90491477c45fc6178203e3a5e8a05ee8553"
+  },
+  {
+    "file": "aapt2.jar",
+    "url": "https://dl.google.com/dl/android/maven2/com/android/tools/build/aapt2/8.8.2-12006047/aapt2-8.8.2-12006047-windows.jar",
+    "sha256": "8894041225d8701b60d7785e1353b6b5b94c8a1bed22616b96e0f636a9983bb3"
+  },
+  {
+    "file": "apksig.jar",
+    "url": "https://dl.google.com/dl/android/maven2/com/android/tools/build/apksig/8.8.2/apksig-8.8.2.jar",
+    "sha256": "c070ed1394629d74641aa0906f60b2ffa1ee77e6366a1f93437f59717b1aeb89"
+  },
+  {
+    "file": "flatlaf.jar",
+    "url": "https://repo.maven.apache.org/maven2/com/formdev/flatlaf/3.7/flatlaf-3.7.jar",
+    "sha256": "1dc4f08cc0e01122f5bc6cebe1dcf253872c1fe8126208f43dab314d7deb0da2"
+  },
+  {
+    "file": "shizuku-api.aar",
+    "url": "https://repo.maven.apache.org/maven2/dev/rikka/shizuku/api/13.1.5/api-13.1.5.aar",
+    "sha256": "4def9bde498ef8626614c2fc5db9af4749c86f16f6c33e3f5658d35e70bab59b"
+  },
+  {
+    "file": "shizuku-provider.aar",
+    "url": "https://repo.maven.apache.org/maven2/dev/rikka/shizuku/provider/13.1.5/provider-13.1.5.aar",
+    "sha256": "b0f18cd9812464ec171c53cac93a819fe411718a3965c311f01eb4de265381b3"
+  },
+  {
+    "file": "shizuku-aidl.aar",
+    "url": "https://repo.maven.apache.org/maven2/dev/rikka/shizuku/aidl/13.1.5/aidl-13.1.5.aar",
+    "sha256": "33fe7191cdd69fcb66d649264f3b0c47acb2f3d6343afc05b98dbbff6f221963"
+  },
+  {
+    "file": "shizuku-shared.aar",
+    "url": "https://repo.maven.apache.org/maven2/dev/rikka/shizuku/shared/13.1.5/shared-13.1.5.aar",
+    "sha256": "4659642c9339be0a26e9c65bb8648f7ad6d8f4a465f557993ccbc78802381635"
+  }
+]

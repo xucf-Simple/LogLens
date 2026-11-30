@@ -1,0 +1,330 @@
+{
+  "scope": "Independent HTML design prototype only. No client edits, package builds, actual API sends or device operations.",
+  "screens": [
+    {
+      "file": "01-api-workbench.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "file": "02-collection-window.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "file": "03-focus-editor.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "file": "04-request-colors.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "file": "05-side-by-side.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "file": "06-unsaved-draft.png",
+      "viewport": {
+        "width": 1920,
+        "height": 1080
+      }
+    },
+    {
+      "file": "07-compact-workbench.png",
+      "viewport": {
+        "width": 1366,
+        "height": 900
+      }
+    },
+    {
+      "file": "08-compact-collections.png",
+      "viewport": {
+        "width": 1366,
+        "height": 900
+      }
+    }
+  ],
+  "geometry": [
+    {
+      "label": "workbench-1920",
+      "w": 1920,
+      "h": 1080,
+      "requestHeight": 496.25,
+      "responseHeight": 297.75,
+      "contentBottom": 1037,
+      "statusTop": 1050
+    },
+    {
+      "label": "side-by-side-1920",
+      "w": 1920,
+      "h": 1080,
+      "requestHeight": 804,
+      "responseHeight": 804,
+      "contentBottom": 1037,
+      "statusTop": 1050
+    },
+    {
+      "label": "workbench-1366",
+      "w": 1366,
+      "h": 900,
+      "requestHeight": 393.75,
+      "responseHeight": 236.25,
+      "contentBottom": 859,
+      "statusTop": 870
+    },
+    {
+      "label": "workbench-800",
+      "w": 800,
+      "h": 900,
+      "requestHeight": 393.75,
+      "responseHeight": 236.25,
+      "contentBottom": 859,
+      "statusTop": 870
+    }
+  ],
+  "viewports": [
+    [
+      1920,
+      1080
+    ],
+    [
+      1366,
+      900
+    ],
+    [
+      800,
+      900
+    ]
+  ],
+  "networkRequests": 0,
+  "javaScriptErrors": [],
+  "clientSourcesUnchanged": true,
+  "clientSourceHashes": [
+    [
+      "desktop\\src\\com\\loglens\\desktop\\Adb.java",
+      "21e3569ab567600ed8fc7b9c0f77f5b7c32bb7f700a94513da22e1e5a11085bc"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\AnalyticsDocument.java",
+      "6b5a08f30d3bcb5a9f2945bcee8bcb6572dd729940e295358e4b55d4fb833b89"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\AnalyticsHelp.java",
+      "f57ff8fb62dd5359aae537e5a1657c6bd207e0ef6500e9b5757c02057a9cd135"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\AnalyticsView.java",
+      "d1b4c72668038aeaed6e639e9a3952b07c891d493e31004812cb7fdf3d562f39"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\AppInfo.java",
+      "c27acc9a2408525f104218733b0b102ea6d8fb5095a8bf0b9b6a8e28bd7f65cb"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\ApplicationBar.java",
+      "190037ab174734be5bb38f27270ceebcd1e50f2d3f7c987ae55c6e9816ce299c"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\ApplicationService.java",
+      "c36de18200d97ab2af05e7d37fc09930031831dbd7171c812c48e4f4c2434f9b"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\ChineseUi.java",
+      "c1fd4d804248e81aafdca5184b2a08fc2f4fa225a3cb082b369dd664ba535db6"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\ColorSettings.java",
+      "0ac5862c7775e4003f72eb2b3b9594c967daa6500c49f1776199db01cf861162"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\DampedScrollBar.java",
+      "eb1b8ee4ed7264c783404ae123818827df202af388e4de2049023fd6af801eec"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\Desktop.java",
+      "6ffe9f16dacba45dbcb2e8d6f444c1ecee5bc6871733301ad4f53390a6d01f8b"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\DetailPane.java",
+      "1fed7fb45e1430a189c666de0310d5ccb1d00d0af801fa3ddaa4c5839a91bc75"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\DeviceTools.java",
+      "4d11c2660ea0bfec1635a26e758301b0d3d2b3fe441baff00c897cb3ef262765"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\EventFieldRule.java",
+      "0a2342813b776113638f3c3712f675ec13e7cf76b469a18f06ebb1f06cad14f1"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\FormatViews.java",
+      "70db77f8c6c09906a2d9c19249f885cbf9fb1c575cc76c6bb0ff1e9bedef5d00"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\HistoryEntry.java",
+      "0908fb9c27be3817c22b6969456f8448b88e668f2d70e54dd0aaed0d9cfba260"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\IosBridge.java",
+      "a2b30a639dbbe45422df8592bb011fc2c4ce87f21233164c6a3123b2e342c44a"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\IosCapture.java",
+      "a5cf49d7da5bed76f8567af276c90701938dba21b2979895d60e6fb3bbd66aa5"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\LabModel.java",
+      "326e7b64f2f1ab5a16811e921bc8594264d9de05e76ce8477d10919a5920d876"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\LabToolPages.java",
+      "908565cf453cd02bee3078933dceafea87e5ddff7aab8cc790695a46edab959b"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\LabWorkspace.java",
+      "3aaf7d586fb37c6caba960e37ad10c904278d5d4e0ff7ca11d8ba8bc5087b5d7"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\LightPreview.java",
+      "982581f837705791e5cd0541cb1728046dfc79cdf20ff39da609c9410a6a9489"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\LightSession.java",
+      "58051dd509c196a1b3c76edb64ddb943fb402b04199e481436d65506960ba025"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\LightWorkspace.java",
+      "350b5548db2cdad450d114b581f264b5cb418a71eb6e5187e1aab77b0ba3296e"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\LogColors.java",
+      "a8b31f49295e81109a0a232a38bc10fe91e8a48222410693db47bbc410541fb7"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\LogDetails.java",
+      "09419db5fadb2dace6328037d4edbbcce14010c9a8078d481699766b98d0ae99"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\LogEditor.java",
+      "0bc67f1c13bb6640aee5f797ac54b51c68a5e541f1fb2c68e8e41353b385aab8"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\LogFonts.java",
+      "8cf54e881ad8edd86b28c710588574cbe4bb5f437ce24b7c78a9c2864e3d2924"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\MappingDownloader.java",
+      "2a86f3c7894b46ad8eaff20c94fa9459b1f4f4314cb914c225da2643b631a145"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\NetworkBridge.java",
+      "1df46c701849225c0c7af7e83a9170633e4756ae0359d50bbc04ea1184db93f7"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\NetworkState.java",
+      "b0f092e74275fd9f16636618e88acad6a0c6c066bb8796c7a72677ea856ef732"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\NetworkToolPages.java",
+      "a3eb487d6a6cf703e31705515a4b8166a32609a019cd0d443dd4b1a0d345de56"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\NetworkWorkspace.java",
+      "a7d092e283a4b7aad62fcee017a183ad909e5e96dcaf784485ec49a2ced8336d"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\PackageInfo.java",
+      "e966589a5afd29846fe1e2141f203f4c4996ed635c283f8cc1c43bc4836d9853"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\PortableRecording.java",
+      "32ce98c7773db1b99cb792adf21e2a384e51aac30b7e348492fdc98491773a3e"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\ProguardSupport.java",
+      "cd5604cae74f04d6b08f364445be6e16bf2cb0ba42dba1b460c72d7569d4de65"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\ReferencePreview.java",
+      "ce5639e4c2b236a483adc4864be20daebb68809e61029fcd928bbebf913819ef"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\ScreenRecording.java",
+      "4fde73f47a568ce13e2b99dff975f96c11edc43ac787e8afb804e63dda8f5987"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\SessionHeader.java",
+      "5275af08b2d0979db001f2875769a1da7fb5a418d82f21759a55ff52b6e46ccc"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\SidebarOverflow.java",
+      "a93b5dc3f3d00841044b85d575df1a4a84fb589bb439d6ea95c8c8f1ee72626b"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\SidebarSlots.java",
+      "a8b1ab8fb43126ff6c2ff227032892bf9b13cc640a00e0c1664a5618e9491464"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\SourceLinks.java",
+      "0205826d1d83a2ff90fdb632221c7b9b15779dc05697b52f6271939746858bb5"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\StudioIcon.java",
+      "82baa47f1354d91972b30d3b695b386f36361e5814ae77b13811f3b36fee3478"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\ToolHelp.java",
+      "a47bcbc8d461a5d6ca5123c2336cad737cfebbf0a104b00a477cd55bd34d3f3b"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\ToolLayout.java",
+      "5df7c87765e0d8a04e7c14e221c1aab557d60dd22d099bba9a9270cad068117d"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\UndoField.java",
+      "be5f1cbcb14a02e9940ba4d4472e6e611e3b4be70c809e614ae6363433b7afb2"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\VideoCompatibility.java",
+      "e8f7d1838180fb28ffc344670402e071399a941b38c27ea1269cacb01e3971e8"
+    ],
+    [
+      "desktop\\src\\com\\loglens\\desktop\\WorkspaceState.java",
+      "d1479241495eb95bf7435b95974b0fd727603a8a4e48c2bce9714aff752a1f0e"
+    ],
+    [
+      "desktop\\Installer.cs",
+      "824c15d8c0a71c78fc389daecd45d0ca0e338b701b7f8a1c734ba823fba5d4ca"
+    ],
+    [
+      "tools\\build.py",
+      "b8c0227d7e9965837461906e791168e97c17bec744f41e8650cafb3dbfd0ed17"
+    ]
+  ],
+  "interactions": [
+    "12 collection items, name and path search",
+    "method filtering and empty state",
+    "row-dependent full request preview",
+    "5 adjustable JSON syntax colors with unchanged source body",
+    "6 request tabs including auth and CA/mTLS",
+    "conditional upload controls",
+    "focus and left/right layouts",
+    "unsaved draft confirmation and cancel",
+    "long names and long URL",
+    "mock send disclosure"
+  ]
+}

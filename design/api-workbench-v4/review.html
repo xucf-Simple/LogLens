@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LogLens · 接口工作台设计稿</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6fb;color:#172a48;font:14px/1.7 "Microsoft YaHei UI","Microsoft YaHei",sans-serif}main{max-width:1540px;margin:auto;padding:42px 32px 60px}header{display:flex;gap:22px;align-items:center;margin-bottom:30px}header img{width:58px;height:58px;border-radius:14px}h1{margin:0;font-size:26px;letter-spacing:-.5px}p{margin:5px 0;color:#6b7e9e}.head-copy{flex:1}a{color:#285dd6;text-decoration:none}a:hover{text-decoration:underline}.button{display:inline-flex;align-items:center;gap:9px;padding:11px 18px;border:1px solid #c7d7f6;border-radius:8px;background:#fff;white-space:nowrap}.intro{background:white;border:1px solid #dce5f4;border-radius:12px;padding:22px 26px;margin-bottom:28px}.intro strong{font-size:16px}.intro p{max-width:1080px}.main-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}figure{margin:0 0 26px;background:white;border:1px solid #dce5f4;border-radius:12px;overflow:hidden}figure.full{grid-column:1/-1}figure>a{display:block;background:#eef2f8}figure img{display:block;width:100%;height:auto}figcaption{padding:18px 22px}figcaption strong{font-size:16px}figcaption p{margin-bottom:0;font-size:13px}.badge{display:inline-block;margin-left:10px;font-size:11px;font-weight:400;background:#eef3ff;color:#5475b6;padding:1px 7px;border-radius:4px}.footer{display:flex;justify-content:space-between;border-top:1px solid #dce5f4;padding-top:24px;color:#6b7e9e}kbd{font-family:inherit;border:1px solid #d8e2f2;padding:0 5px;border-radius:3px}@media(max-width:900px){main{padding:24px 16px}.main-grid{display:block}header{flex-wrap:wrap}.button{margin-left:80px}.footer{display:block}}
+</style>
+</head>
+<body><main>
+<header><img src="icon.png" alt="LogLens 图标"><div class="head-copy"><h1>接口工作台 · 全新布局</h1><p>日志镜 · LogLens / Windows 浅色版 / 第四版设计稿</p></div><a class="button" href="index.html" target="_blank">打开可编辑原型 ↗</a></header>
+<section class="intro"><strong>宽幅请求编辑 + 独立响应区 + 搜索式集合窗口</strong><p>请求体支持五类语法颜色，并可通过“配色”调整。默认上下布局，兼顾长 JSON；也可切换左右对照或专注编辑。以下图片是静态设计效果，示例数据均为虚构；本轮未修改客户端。</p><p>点击图片查看原始高清 PNG。<a href="README.md">完整设计说明与功能位置安排 ↗</a></p></section>
+<div class="main-grid">
+<figure class="full"><a href="01-api-workbench.png" target="_blank"><img src="01-api-workbench.png" alt="接口工作台默认布局"></a><figcaption><strong>01 · 接口整页<span class="badge">1920 × 1080</span></strong><p>压缩顶部工具区，上方编辑请求、下方阅读响应。请求体按字段名、字符串、数字、布尔值和括号分别着色。</p></figcaption></figure>
+<figure class="full"><a href="02-collection-window.png" target="_blank"><img src="02-collection-window.png" alt="打开集合窗口"></a><figcaption><strong>02 · 打开集合<span class="badge">1920 × 1080</span></strong><p>搜索名称或地址，按方法筛选；单击预览配置，双击或点击“打开到编辑器”载入，不自动发送。</p></figcaption></figure>
+<figure><a href="04-request-colors.png" target="_blank"><img src="04-request-colors.png" alt="请求体配色弹层" loading="lazy"></a><figcaption><strong>03 · 请求体配色</strong><p>五类语法颜色独立调整，可恢复默认。仅改变显示颜色，保持正文内容。</p></figcaption></figure>
+<figure><a href="03-focus-editor.png" target="_blank"><img src="03-focus-editor.png" alt="专注请求体编辑" loading="lazy"></a><figcaption><strong>04 · 专注编辑</strong><p>临时收起响应区，为长请求体提供完整高度，随后可一键恢复。</p></figcaption></figure>
+<figure><a href="05-side-by-side.png" target="_blank"><img src="05-side-by-side.png" alt="左右对照布局" loading="lazy"></a><figcaption><strong>05 · 左右对照</strong><p>查看较短请求与响应时，可切换回左右布局。</p></figcaption></figure>
+<figure><a href="06-unsaved-draft.png" target="_blank"><img src="06-unsaved-draft.png" alt="未保存草稿确认" loading="lazy"></a><figcaption><strong>06 · 保护当前草稿</strong><p>切换其他请求前明确选择保存、放弃或继续编辑，避免误覆盖。</p></figcaption></figure>
+<figure><a href="07-compact-workbench.png" target="_blank"><img src="07-compact-workbench.png" alt="较小窗口工作台" loading="lazy"></a><figcaption><strong>07 · 较小窗口<span class="badge">1366 × 900</span></strong><p>保留主操作，精简次要文字；编辑器内部独立滚动。</p></figcaption></figure>
+<figure><a href="08-compact-collections.png" target="_blank"><img src="08-compact-collections.png" alt="较小窗口集合预览" loading="lazy"></a><figcaption><strong>08 · 较小窗口的集合<span class="badge">1366 × 900</span></strong><p>底部确认操作保持可见，左侧列表与右侧预览各自滚动。</p></figcaption></figure>
+</div><div class="footer"><span>设计预览 · 无真实日志 · 不发送接口请求</span><span><a href="index.html">交互原型</a> · <a href="README.md">设计说明</a> · <a href="VALIDATION.json">验证记录</a></span></div>
+</main></body></html>

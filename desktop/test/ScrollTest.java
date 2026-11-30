@@ -1,0 +1,29 @@
+package com.loglens.desktop;
+import com.loglens.core.Record;
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.util.*;
+import java.util.List;
+
+/** Exercises actual Swing viewport/caret event ordering with retained history. */
+public final class ScrollTest {
+    static LogEditor editor;static List<Record> rows=new ArrayList<>();static int readingY;
+    static void on(Runnable action)throws Exception{SwingUtilities.invokeAndWait(action);}
+    static void flush()throws Exception{on(()->{});on(()->{});}
+    static void check(boolean value,String message){if(!value)throw new AssertionError(message);}
+    static void settle(){for(int i=0;i<300&&editor.vertical.animation.isRunning();i++)editor.vertical.advance(.016);check(!editor.vertical.animation.isRunning(),"vertical easing settles before reading anchor checks");}
+    static void layout(){Desktop.layout(editor);editor.text.setSize(Math.max(editor.scroll.getViewport().getWidth(),editor.text.getPreferredSize().width),editor.text.getPreferredSize().height);Desktop.layout(editor);}
+    static Record topRecord(){int offset=editor.text.viewToModel(new Point(0,editor.scroll.getViewport().getViewPosition().y));for(LogEditor.Mark mark:editor.marks)if(offset>=mark.start&&offset<mark.end)return mark.r;return null;}
+    public static void main(String[] args){try{
+        System.setProperty("java.awt.headless","true");on(()->{Desktop.theme();editor=new LogEditor();editor.format.screenshotView();for(int i=0;i<300;i++)rows.add(new Record(i,1,1,"I","History","history row "+i));editor.setSize(640,280);editor.update(rows,true);layout();editor.end();});flush();
+        on(()->{layout();JScrollBar bar=editor.scroll.getVerticalScrollBar();bar.setValue(bar.getMaximum()-bar.getVisibleAmount());check(bar.getMaximum()>bar.getVisibleAmount(),"history must exceed viewport");editor.scroll.dispatchEvent(new MouseWheelEvent(editor.scroll,MouseEvent.MOUSE_WHEEL,System.currentTimeMillis(),0,100,100,0,false,MouseWheelEvent.WHEEL_UNIT_SCROLL,3,-5));settle();readingY=editor.scroll.getViewport().getViewPosition().y;check(!editor.follow,"upward wheel disables following");check(readingY>0&&readingY<bar.getMaximum()-bar.getVisibleAmount(),"wheel must reach older history");for(int i=300;i<340;i++)rows.add(new Record(i,1,1,"I","History","incoming row "+i));editor.update(rows,false);layout();});flush();
+        on(()->check(Math.abs(editor.scroll.getViewport().getViewPosition().y-readingY)<=1,"new logs moved reading viewport to caret/end: before="+readingY+", after="+editor.scroll.getViewport().getViewPosition().y));
+        on(()->{editor.end();KeyEvent up=new KeyEvent(editor.text,KeyEvent.KEY_PRESSED,System.currentTimeMillis(),0,KeyEvent.VK_PAGE_UP,KeyEvent.CHAR_UNDEFINED);for(KeyListener listener:editor.text.getKeyListeners())listener.keyPressed(up);check(!editor.follow,"Page Up must stop automatic following");editor.scroll.getViewport().setViewPosition(new Point(0,2200));Record target=topRecord();rows=new ArrayList<>(rows.subList(40,rows.size()));editor.update(rows,false);layout();check(topRecord()==target,"cache trimming must preserve the same visible history record");});flush();
+        on(()->{JScrollBar bar=editor.scroll.getVerticalScrollBar();editor.setAutoScrollRate(2);editor.follow=true;bar.setValue(1000);editor.autoLastTick=System.nanoTime()-100_000_000L;editor.autoScrollTick();int slow=bar.getValue()-1000;editor.setAutoScrollRate(20);bar.setValue(1000);editor.autoLastTick=System.nanoTime()-100_000_000L;editor.autoScrollTick();int fast=bar.getValue()-1000;check(slow>0&&fast>slow*4&&fast<100,"automatic scrolling follows configured rate instead of jumping to end");editor.scroll.dispatchEvent(new MouseWheelEvent(editor.scroll,MouseEvent.MOUSE_WHEEL,System.currentTimeMillis(),0,100,100,0,false,MouseWheelEvent.WHEEL_UNIT_SCROLL,3,-2));settle();int stopped=bar.getValue();check(!editor.follow,"manual wheel pauses slow automatic scrolling");for(int i=340;i<350;i++)rows.add(new Record(i,1,1,"I","History","new slow row "+i));editor.update(rows,false);layout();editor.autoScrollTick();check(bar.getValue()==stopped,"new records must not displace manual reading position");Desktop d=new Desktop(true);Desktop.Session session=d.active;session.buffer.add(new Record(0,1,1,"I","History","retain-first"));session.buffer.add(new Record(1,1,1,"I","History","retain-next!"));d.split(session,JSplitPane.HORIZONTAL_SPLIT);d.resizeBuffers(64);check(session.buffer.limit==64&&d.active.buffer.limit==64&&session.buffer.size()==2,"cache size change applies immediately without clearing sessions");d.resizeBuffers(12);check(session.buffer.size()==1&&session.buffer.snapshot().get(0).message.equals("retain-next!"),"cache shrinking only evicts oldest records to its budget");});flush();
+        on(()->{editor.setAutoScrollRate(0);editor.setWrap(false);rows.add(new Record(500,1,1,"I","Long",String.join("",Collections.nCopies(1000,"long-log "))));editor.update(rows,false);layout();editor.end();});flush();
+        on(()->{editor.horizontal.jump(180);check(editor.follow,"horizontal movement must retain latest-follow mode");rows.add(new Record(501,1,1,"I","Long","new final row"));editor.update(rows,false);layout();});flush();
+        on(()->{JScrollBar vertical=editor.scroll.getVerticalScrollBar();check(editor.follow&&vertical.getValue()==vertical.getMaximum()-vertical.getVisibleAmount(),"new rows still move to the latest after horizontal scrolling");check(editor.scroll.getViewport().getViewPosition().x==180,"latest-follow keeps chosen horizontal offset");editor.disposeQueue();});
+        System.out.println("PASS history scrolling/anchors, keyboard pause, configurable automatic speed, stable manual reading, horizontal offset plus live latest append and immediate cache resizing");System.exit(0);
+    }catch(Throwable failure){failure.printStackTrace();System.exit(1);}}
+}

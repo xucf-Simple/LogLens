@@ -1,0 +1,135 @@
+{
+  "scope": "Offline design only; not an installed client. Synthetic data only.",
+  "screens": [
+    {
+      "view": "capture",
+      "width": 1920,
+      "height": 1080,
+      "title": "网络会话",
+      "contentBottom": 1025,
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "local",
+      "width": 1920,
+      "height": 1080,
+      "title": "本地映射",
+      "contentBottom": 1025,
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "remote",
+      "width": 1920,
+      "height": 1080,
+      "title": "远程映射",
+      "contentBottom": 1025,
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "throttle",
+      "width": 1920,
+      "height": 1080,
+      "title": "弱网模拟",
+      "contentBottom": 1025,
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "api",
+      "width": 1920,
+      "height": 1080,
+      "title": "接口请求",
+      "contentBottom": 1025,
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "connect",
+      "width": 1920,
+      "height": 1080,
+      "title": "代理连接与证书",
+      "contentBottom": 1025,
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "exceptions",
+      "width": 1920,
+      "height": 1080,
+      "title": "异常中心",
+      "contentBottom": 1025,
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "scenarios",
+      "width": 1920,
+      "height": 1080,
+      "title": "故障场景",
+      "contentBottom": 1025,
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "breakpoints",
+      "width": 1920,
+      "height": 1080,
+      "title": "请求与响应断点",
+      "contentBottom": 1025,
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "compare",
+      "width": 1920,
+      "height": 1080,
+      "title": "接口结果对比",
+      "contentBottom": 1025,
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "batch",
+      "width": 1920,
+      "height": 1080,
+      "title": "批量接口回归",
+      "contentBottom": 1025,
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "websocket",
+      "width": 1920,
+      "height": 1080,
+      "title": "WebSocket 调试",
+      "contentBottom": 1025,
+      "pageBottom": 1047,
+      "statusTop": 1047
+    }
+  ],
+  "viewports": [
+    [
+      1920,
+      1080
+    ],
+    [
+      1366,
+      900
+    ]
+  ],
+  "networkRequests": 0,
+  "javaScriptErrors": [],
+  "interactions": [
+    "12 page navigation",
+    "12 tool help dialogs",
+    "filter request list",
+    "request/auth/advanced tabs",
+    "mock action disclosure",
+    "Escape close",
+    "narrow frame detail dialog",
+    "narrow mapping target preview"
+  ]
+}

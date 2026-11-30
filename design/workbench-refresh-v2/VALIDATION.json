@@ -1,0 +1,137 @@
+{
+  "scope": "Editable design prototype only. Not the installed client; no real logs or device/network operations.",
+  "screens": [
+    {
+      "view": "logs",
+      "width": 1920,
+      "height": 1080,
+      "title": "广告链路调试",
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "capture",
+      "width": 1920,
+      "height": 1080,
+      "title": "网络会话",
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "local",
+      "width": 1920,
+      "height": 1080,
+      "title": "本地映射",
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "remote",
+      "width": 1920,
+      "height": 1080,
+      "title": "远程映射",
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "throttle",
+      "width": 1920,
+      "height": 1080,
+      "title": "弱网模拟",
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "api",
+      "width": 1920,
+      "height": 1080,
+      "title": "接口请求",
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "connect",
+      "width": 1920,
+      "height": 1080,
+      "title": "代理连接与证书",
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "exceptions",
+      "width": 1920,
+      "height": 1080,
+      "title": "异常中心",
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "analytics",
+      "width": 1920,
+      "height": 1080,
+      "title": "埋点查看与校验",
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "scenarios",
+      "width": 1920,
+      "height": 1080,
+      "title": "故障场景",
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "breakpoints",
+      "width": 1920,
+      "height": 1080,
+      "title": "请求与响应断点",
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "compare",
+      "width": 1920,
+      "height": 1080,
+      "title": "接口结果对比",
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "batch",
+      "width": 1920,
+      "height": 1080,
+      "title": "批量接口回归",
+      "pageBottom": 1047,
+      "statusTop": 1047
+    },
+    {
+      "view": "websocket",
+      "width": 1920,
+      "height": 1080,
+      "title": "WebSocket 调试",
+      "pageBottom": 1047,
+      "statusTop": 1047
+    }
+  ],
+  "viewports": [
+    [
+      1920,
+      1080
+    ],
+    [
+      1366,
+      900
+    ]
+  ],
+  "networkRequests": 0,
+  "javaScriptErrors": [],
+  "interactions": [
+    "14 page navigation",
+    "local log filtering",
+    "selected log details",
+    "request/auth tabs",
+    "mock-only action disclosure",
+    "advanced JSON field expansion"
+  ]
+}

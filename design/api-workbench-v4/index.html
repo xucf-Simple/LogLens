@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LogLens · 接口工作台设计 v4</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<div class="app">
+  <div class="titlebar"><img src="icon.png" alt=""><span></span><i>─</i><i>□</i><i>×</i></div>
+  <div class="shell">
+    <nav class="rail" aria-label="主导航"><button title="展开会话栏" data-icon="panel"></button><button title="实时日志" data-icon="logs"></button><button title="调试工具" data-icon="grid" class="selected"></button><button title="收藏筛选" data-icon="star"></button><span></span><button title="设置" data-icon="settings"></button></nav>
+    <aside class="sidebar"><div class="brand"><img src="icon.png" alt="LogLens"><strong>日志镜 · LogLens</strong></div><button class="new-session" data-demo="新建日志会话"><span data-icon="plus"></span>新建会话</button>
+      <div class="side-scroll">
+        <p class="group">当前会话</p><button class="side-row"><span data-icon="logs"></span><span>广告埋点验证</span></button><button class="side-row"><span data-icon="logs"></span><span>应用启动日志</span></button><button class="side-row"><span data-icon="logs"></span><span>异常与崩溃</span></button><button class="side-row muted"><span data-icon="more"></span><span>其他 4 个会话</span></button><button class="side-row"><span data-icon="history"></span><span>历史会话（18）</span></button>
+        <p class="group">收藏筛选</p><button class="side-row"><span data-icon="star"></span><span>AS.Stats | onevent</span></button><button class="side-row"><span data-icon="star"></span><span>level:ERROR | is:crash</span></button><button class="side-row"><span data-icon="star"></span><span>package:com.example.demo</span></button><button class="side-row muted"><span data-icon="more"></span><span>其他 3 个收藏</span></button>
+        <p class="group">调试工具</p><div id="tool-nav"></div>
+      </div><div class="sidebar-foot"><span data-icon="shield"></span>工作区配置保存在本机</div>
+    </aside>
+    <main>
+      <header class="page-head"><div><div class="crumb">调试工具 <span>/</span> 接口请求</div><h1>接口工作台</h1></div><div class="head-actions"><button class="ghost" id="help-open"><span data-icon="help"></span>使用说明</button><button id="collections-open"><span data-icon="folder"></span>打开集合 <kbd>Ctrl O</kbd></button></div></header>
+      <div class="workspace">
+        <section class="request-context"><div class="request-identity"><span class="document-icon" data-icon="file"></span><input id="request-name" aria-label="请求名称" value="发送演示通知"><span class="dirty-dot" id="dirty-dot" hidden></span><span class="save-state" id="save-state">已载入集合</span></div><div class="context-actions"><button class="ghost" id="save-request"><span data-icon="save"></span>保存到集合 <kbd>Ctrl S</kbd></button><div class="menu-wrap"><button class="square ghost" id="more-open" aria-label="更多请求操作"><span data-icon="more"></span></button><div class="popover action-menu" id="more-menu" hidden><button id="new-request"><span data-icon="plus"></span>新建请求</button><button id="history-open"><span data-icon="history"></span>发送历史</button><hr><button data-demo="导入 cURL"><span data-icon="import"></span>导入 cURL</button><button data-demo="导入 Postman"><span data-icon="import"></span>导入 Postman</button><hr><button data-demo="批量接口回归"><span data-icon="play"></span>批量接口回归</button><button data-demo="接口结果对比"><span data-icon="columns"></span>接口结果对比</button></div></div></div></section>
+        <section class="address-row"><div class="address-input"><select id="method" aria-label="请求方法"><option>GET</option><option selected>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option><option>HEAD</option><option>OPTIONS</option></select><input id="request-url" spellcheck="false" aria-label="请求地址" value="https://api.example.test/v1/notifications/send"></div><select id="route" aria-label="发送通道"><option value="direct">本机直连</option><option value="proxy">经 LogLens 代理</option></select><button class="primary send" id="send"><span data-icon="send"></span>发送 <kbd>Ctrl ↵</kbd></button><button class="square" id="cancel" disabled title="取消请求"><span data-icon="stop"></span></button></section>
+        <div class="connection-line"><span class="dot green"></span><span id="route-label">从本机 Windows 发送 · 不经过代理</span><span class="right">超时 30 秒 <span class="mini-separator">·</span> TLS 证书校验开启</span></div>
+        <div class="editing-area" id="editing-area">
+          <section class="request-panel panel">
+            <div class="panel-tabs request-tabs" id="request-tabs"><button class="active" data-tab="body">请求体</button><button data-tab="params">查询参数 <small>2</small></button><button data-tab="headers">请求头 <small>3</small></button><button data-tab="auth">鉴权</button><button data-tab="variables">环境变量 <small>3</small></button><button data-tab="settings">高级设置</button><span></span><button class="icon-action" id="focus-request" title="专注编辑：收起响应区"><span data-icon="maximize"></span></button></div>
+            <div class="request-view" id="request-view"></div>
+          </section>
+          <div class="split-handle" title="设计示意：拖动调整请求与响应区域"><i></i></div>
+          <section class="response-panel panel">
+            <div class="response-heading"><strong>响应</strong><span class="status-pill">200 OK</span><span class="metric"><b>128</b> ms</span><span class="metric"><b>236</b> B</span><span class="spacer"></span><button class="ghost small" id="copy-response"><span data-icon="copy"></span>复制正文</button><button class="ghost small" data-demo="保存完整响应"><span data-icon="download"></span>保存完整响应</button><button class="icon-action" id="layout-switch" title="切换上下 / 左右布局"><span data-icon="columns"></span></button></div>
+            <div class="panel-tabs response-tabs"><button class="active" data-response="body">正文</button><button data-response="headers">响应头 <small>5</small></button><button data-response="connection">连接信息</button><span></span><div class="segmented"><button class="active" data-response-mode="pretty">格式化</button><button data-response-mode="raw">原始</button></div><button class="icon-action" id="response-wrap" title="响应自动换行"><span data-icon="wrap"></span></button></div>
+            <div class="response-content" id="response-content"></div>
+          </section>
+        </div>
+        <div id="focus-footer" hidden><span data-icon="maximize"></span>专注编辑 · 响应区已收起<button class="link-button" id="restore-response">恢复响应区</button></div>
+      </div>
+      <footer class="statusbar"><span><span data-icon="file"></span><span id="current-request-label">演示通知 · POST</span><span class="status-divider"></span><span id="bottom-state">已载入请求草稿</span></span><span class="design-label">静态设计预览 · 虚构数据 · 不会发出请求</span></footer>
+    </main>
+  </div>
+</div>
+<dialog id="collection-dialog">
+  <header class="dialog-head"><div><h2>请求集合</h2><p>先预览，再打开到工作台；打开请求不会自动发送。</p></div><button class="icon-action" data-close="collection-dialog" aria-label="关闭集合"><span data-icon="close"></span></button></header>
+  <div class="resource-tabs"><button class="active" data-resource="saved">已保存请求 <small>12</small></button><button data-resource="history">发送历史 <small>6</small></button><span></span><button class="ghost small" data-demo="导入 Postman"><span data-icon="import"></span>导入 Postman</button></div>
+  <div class="collection-toolbar"><div class="search-field"><span data-icon="search"></span><input id="collection-search" aria-label="搜索集合" placeholder="搜索请求名称、地址或路径"><kbd>/</kbd></div><select id="collection-method" aria-label="按请求方法筛选"><option value="all">全部方法</option><option>GET</option><option>POST</option><option>PUT</option><option>DELETE</option></select><span id="collection-count">12 个请求</span></div>
+  <div class="collection-content"><section class="request-list-pane"><div class="collection-list-head"><span>请求名称 / 地址</span><small>单击预览 · 双击打开</small></div><div id="collection-list" role="listbox" aria-label="请求集合列表"></div><div class="list-bottom" id="list-bottom">配置保存在本机</div></section><section class="collection-preview" id="collection-preview"></section></div>
+  <footer class="dialog-footer"><span><span data-icon="shield"></span>鉴权凭据沿用现有策略，不自动保存</span><button data-close="collection-dialog">取消</button><button class="primary" id="open-selected"><span data-icon="open"></span>打开到编辑器</button></footer>
+</dialog>
+<dialog id="confirm-dialog"><div class="confirm-icon" data-icon="file"></div><h2>保留当前修改？</h2><p>“<span id="unsaved-name">发送演示通知</span>”有未保存的更改。打开另一个请求前，可以先保存当前草稿。</p><div class="confirm-actions"><button id="cancel-load">返回编辑</button><button id="discard-load">不保存，打开</button><button class="primary" id="save-load">保存并打开</button></div></dialog>
+<dialog id="help-dialog"><header class="dialog-head"><h2>接口工作台 · 布局与操作</h2><button class="icon-action" data-close="help-dialog" aria-label="关闭说明"><span data-icon="close"></span></button></header><div class="help-content"><h3>请求与响应上下阅读</h3><p>顶部只保留请求名称、地址、发送和保存。默认上方编辑请求、下方查看响应；可切换左右对照，或展开请求区专注编辑。</p><h3>请求体按类型呈现</h3><p>JSON 显示语法配色、行号、格式化、原始和换行。颜色可独立调整。仅二进制或 multipart 模式显示文件选择，不占用 JSON 编辑空间。</p><h3>集合先预览再打开</h3><p>打开集合后，按名称或 URL 搜索、按方法筛选。单击只预览；双击或点“打开到编辑器”载入草稿。当前内容未保存时先确认。</p><h3>保留完整请求能力</h3><p>查询参数、请求头、鉴权、环境变量、超时、重定向、自定义 CA 和 mTLS 都在对应标签。导入、历史、回归和对比收在更多操作。</p><p class="prototype-note">这是独立设计原型。所有地址和数据均为虚构内容，不连接设备、不发送 HTTP 请求，也不会修改 LogLens 的客户端配置。</p></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="app.js"></script>
+</body></html>

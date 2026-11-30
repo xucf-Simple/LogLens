@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LogLens · 调试工具布局设计 v3</title><link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="v3.css"></head>
+<body>
+<div class="window">
+  <header class="titlebar"><span><img class="brand-icon small" src="icon.png" alt=""> 日志镜 · LogLens</span><span class="preview-label">界面设计预览 · 全部为虚构数据</span><span class="window-actions">─　 □　 ×</span></header>
+  <div class="shell">
+    <nav class="rail" aria-label="主导航"><button data-view="logs" title="实时日志">▤</button><button data-view="capture" title="网络与接口">⇄</button><button data-view="analytics" title="分析与校验">⌕</button><button data-view="local" title="收藏规则">☆</button><span></span><button data-demo="设置">⚙</button></nav>
+    <aside class="sidebar">
+      <div class="brand"><img class="brand-icon" src="icon.png" alt="LogLens"><div><strong>日志镜 · LogLens</strong><small>让调试更清晰</small></div></div>
+      <button class="new-session" data-demo="新建会话">＋　新建会话</button>
+      <div class="side-scroll">
+        <div class="group-label">设备</div><button class="device side-item" data-view="logs"><i class="dot green"></i><span>示例 Android 设备<small>USB 已连接</small></span><span class="muted">⌄</span></button>
+        <div class="group-label">当前会话 <span>2</span></div><button class="side-item" data-view="logs" data-session="广告链路调试"><span class="mono muted">▤</span><span>广告链路调试</span></button><button class="side-item" data-view="logs" data-session="崩溃与异常"><span class="mono muted">▤</span><span>崩溃与异常</span></button><button class="side-item subtle" data-demo="历史会话"><span>◷</span><span>历史会话 <small class="inline">20</small></span></button>
+        <div class="group-label">调试工具</div><div id="tool-nav"></div>
+      </div>
+      <div class="sidebar-foot"><i class="dot green"></i> 配置保存在本机 <span>⌘</span></div>
+    </aside>
+    <main>
+      <header class="page-head"><div><div class="breadcrumb">工作区 <span> / </span><span id="crumb">调试工具</span></div><h1 id="page-title">网络会话</h1><div id="page-caption"></div></div><div class="page-head-right"><span class="tag neutral">设计稿 v3 · 待确认</span><button id="help-open">使用说明</button><button data-demo="切换设备">示例 Android 设备　⌄</button></div></header>
+      <div id="page" class="page"></div>
+      <footer class="statusbar"><span id="status-left"><i class="dot green"></i> 正在采集 · 跟随最新</span><span id="status-right">示例数据 · 无真实设备操作</span></footer>
+    </main>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+<dialog id="help-dialog"><div class="dialog-head"><h2 id="help-title">布局与使用</h2><button data-close-help aria-label="关闭说明">×</button></div><div id="help-content"></div></dialog>
+<script src="app.js"></script><script src="v3.js"></script></body></html>
