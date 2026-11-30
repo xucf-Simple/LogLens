@@ -63,10 +63,11 @@
 
 ## 安装包
 
-- `dist/LogLens-0.8.56-Windows-x64-Setup.exe`：当前用户安装，自带 Java、官方 ADB、R8。更新时自动请求旧版保存配置并退出，同时停止占用安装目录的旧版 ADB 服务；其他目录中的 ADB 进程不会被主动终止。旧安装作为备份保留。
-- `dist/LogLens-0.8.56-Windows-x64-Portable.zip`：解压运行 LogLens.exe。
-- `dist/LogLens-0.3.10-Android.apk`：Android 8.0 / API 26+，沿用项目证书。
-- `dist/LogLens-0.8.56-Source.zip`：源码、测试、构建脚本和对齐报告，排除签名密钥及构建依赖。
+- [LogLens-0.8.56-Windows-x64-Setup.exe](https://github.com/xucf-Simple/LogLens/releases/download/v0.8.56/LogLens-0.8.56-Windows-x64-Setup.exe)：当前用户安装，自带 Java、官方 ADB、R8。更新时自动请求旧版保存配置并退出，同时停止占用安装目录的旧版 ADB 服务；其他目录中的 ADB 进程不会被主动终止。旧安装作为备份保留。
+- [LogLens-0.8.56-Windows-x64-Portable.zip](https://github.com/xucf-Simple/LogLens/releases/download/v0.8.56/LogLens-0.8.56-Windows-x64-Portable.zip)：解压运行 LogLens.exe。
+- [LogLens-0.8.56-Source.zip](https://github.com/xucf-Simple/LogLens/releases/download/v0.8.56/LogLens-0.8.56-Source.zip)：源码、测试、构建脚本和对齐报告，排除签名密钥及构建依赖。
+- `dist/LogLens-0.3.10-Android.apk`：Android 8.0 / API 26+，沿用项目证书（未随本次发布上传）。
+- 全部发布资产：[GitHub Releases](https://github.com/xucf-Simple/LogLens/releases/tag/v0.8.56)。
 
 ## Mac 测试包
 
