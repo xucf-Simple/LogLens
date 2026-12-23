@@ -16,6 +16,8 @@ tools/aapt2/
 /Exports/
 /Temp/
 /mapping Files/
+/WebViewCache/
+/LogLens-debug-ca.crt
 
 # Python caches
 __pycache__/
@@ -27,3 +29,4 @@ __pycache__/
 /tools/ios/
 /tools/scrcpy/
 /tools/zxing/
+/tools/jcef/

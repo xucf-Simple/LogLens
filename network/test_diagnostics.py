@@ -58,7 +58,13 @@ class DiagnosticTests(unittest.IsolatedAsyncioTestCase):
             except (ssl.SSLError,ConnectionError):pass
     async def test_real_trusted_tls_is_reported(self):await self.handshake(True)
     async def test_real_rejected_tls_is_reported_without_raw_error(self):
-        await self.handshake(False);self.assertNotIn('diagnostic.invalid',json.dumps(self.diagnostics()));self.assertFalse(any(e['code']=='CLIENT_TLS_OK' for e in self.diagnostics()))
+        await self.handshake(False)
+        failed=[e for e in self.diagnostics() if e['code']=='CLIENT_TLS_FAILED']
+        self.assertTrue(failed)
+        self.assertEqual(failed[-1].get('target'),'diagnostic.invalid:443')
+        self.assertIn(failed[-1].get('tlsReason'),('cert_rejected','eof','other'))
+        self.assertTrue(failed[-1].get('tlsAlert'))
+        self.assertFalse(any(e['code']=='CLIENT_TLS_OK' for e in self.diagnostics()))
     async def test_broken_diagnostic_sink_cannot_break_guide(self):
         self.engine.diagnostics.engine.events=lambda *a,**k:(_ for _ in ()).throw(RuntimeError('fixture sink failure'))
         status=await self.engine.start(port=0,tls=False);reader,writer=await asyncio.open_connection('127.0.0.1',status['port']);writer.write(b'GET / HTTP/1.1\r\nHost: loglens.local\r\n\r\n');await writer.drain();self.assertIn(b'200',await reader.read());writer.close();await writer.wait_closed()

@@ -88,8 +88,10 @@ final class WorkspaceIndex {
                 if(category.equals("日志")&&copied.isEmpty())continue;
                 String title=row.get("action").toString(),context=workspace.toolActivity.context(row);
                 if(!matches(q,title,context,copied,operationDetails))continue;
-                String preview=copied.isEmpty()?(activity?workspace.toolActivity.summary(row):"点击进入对应工具查看详情"):
-                    (ToolActivity.copyExcerpt(row)?"节选 · ":"")+snippet(copied,q);
+                String detailsPreview=ToolActivity.detailsPreview(row,q);
+                String preview=!copied.isEmpty()?(ToolActivity.copyExcerpt(row)?"节选 · ":"")+snippet(copied,q)
+                    :!detailsPreview.isEmpty()?detailsPreview
+                    :(activity?workspace.toolActivity.summary(row):"点击进入对应工具查看详情");
                 Hit hit=new Hit("工具活动",title,context,preview,()->workspace.toolActivity.open(row),null);
                 hit.operation=row;hit.time=((Number)row.get("time")).longValue();result.add(hit);
                 if(result.size()>=MAX_RESULTS)return result;

@@ -28,9 +28,17 @@ final class TerminalShell extends ProcessTtyConnector {
         Map<String, String> env = new HashMap<>(System.getenv());
         env.put("TERM", "xterm-256color");
         env.put("COLORTERM", "truecolor");
+        env.put("PYTHONIOENCODING", "utf-8");
+        env.put("PYTHONUTF8", "1");
+        String lang = env.get("LANG");
+        if (lang == null || (!lang.toLowerCase(Locale.ROOT).contains("utf-8") && !lang.toLowerCase(Locale.ROOT).contains("utf8"))) {
+            env.put("LANG", "zh_CN.UTF-8");
+        }
         if (command.isEmpty()) {
             command = new ArrayList<>(Collections.singletonList(executable(shell).toString()));
             if (integrate) configureIntegration(shell, command, env);
+            else if (shell.endsWith("PowerShell") || shell.equals("PowerShell 7")) Collections.addAll(command, "-NoLogo", "-NoExit", "-Command", POWERSHELL_UTF8);
+            else if ("CMD".equals(shell)) Collections.addAll(command, "/K", "chcp 65001 >nul");
             else if ("zsh".equals(shell) || "fish".equals(shell)) command.add("-l");
         }
         PtyProcess process = new PtyProcessBuilder(command.toArray(new String[0])).setEnvironment(env)
@@ -89,6 +97,8 @@ final class TerminalShell extends ProcessTtyConnector {
     private static synchronized void configureIntegration(String shell, List<String> command, Map<String,String> env) throws IOException {
         if (shell.endsWith("PowerShell") || shell.equals("PowerShell 7")) {
             Collections.addAll(command, "-NoLogo", "-NoExit", "-Command", POWERSHELL);
+        } else if ("CMD".equals(shell)) {
+            Collections.addAll(command, "/K", "chcp 65001 >nul");
         } else if (shell.equals("bash") || shell.equals("zsh")) {
             Path hooks = StoragePaths.directory("Temp").resolve("terminal-hooks");
             Files.createDirectories(hooks);
@@ -116,7 +126,10 @@ final class TerminalShell extends ProcessTtyConnector {
                 : "export LOGLENS_ORIGINAL_ZDOTDIR=${ZDOTDIR:-$HOME}\nexport ZDOTDIR=${LOGLENS_HOOK_DIR}\n");
     }
 
+    private static final String POWERSHELL_UTF8 =
+        "try { [Console]::InputEncoding = [Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false); $OutputEncoding = [Console]::OutputEncoding } catch {}";
     private static final String POWERSHELL =
+        POWERSHELL_UTF8 + "; " +
         "$global:LogLensSavedPrompt = $function:prompt; function global:prompt { " +
         "$llOk = $?; $llCode = if ($llOk) { 0 } else { 1 }; " +
         "$llLocation = $executionContext.SessionState.Path.CurrentFileSystemLocation.Path; " +

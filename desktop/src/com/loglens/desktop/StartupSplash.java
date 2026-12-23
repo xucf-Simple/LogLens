@@ -59,6 +59,33 @@ final class StartupSplash extends JComponent {
         return null;
     }
 
+    static java.util.List<java.awt.Image> windowIcons(BufferedImage logo) {
+        java.util.List<java.awt.Image> icons = new java.util.ArrayList<>();
+        if (logo == null) return icons;
+        int[] sizes = {256, 128, 64, 48, 32, 24, 16};
+        BufferedImage prev = logo;
+        for (int size : sizes) {
+            if (prev.getWidth() > size * 2) {
+                prev = scaleIcon(prev, Math.max(size, prev.getWidth() / 2));
+            }
+            BufferedImage scaled = scaleIcon(prev, size);
+            icons.add(scaled);
+            prev = scaled;
+        }
+        return icons;
+    }
+
+    private static BufferedImage scaleIcon(BufferedImage src, int size) {
+        BufferedImage dst = new BufferedImage(size, size, BufferedImage.TYPE_INT_ARGB);
+        Graphics2D g = dst.createGraphics();
+        g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+        g.setRenderingHint(RenderingHints.KEY_RENDERING, RenderingHints.VALUE_RENDER_QUALITY);
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g.drawImage(src, 0, 0, size, size, null);
+        g.dispose();
+        return dst;
+    }
+
     void play(Runnable onFinish) {
         elapsed = 0;
         startedAt = System.nanoTime();

@@ -19,6 +19,7 @@ final class ApiRequestTabs extends JPanel {
 
     static final class Tab {
         final JPanel page = new JPanel();
+        final JLabel methodBadge = new JLabel();
         final JLabel label = new JLabel();
         Map<String, Object> request;
         String project = "";
@@ -113,15 +114,19 @@ final class ApiRequestTabs extends JPanel {
             }
         };
         header.setOpaque(false);
-        header.setBorder(BorderFactory.createEmptyBorder(3,7,3,4));
+        header.setBorder(BorderFactory.createEmptyBorder(3,8,3,4));
+        tab.methodBadge.putClientProperty("html.disable", true);
+        tab.methodBadge.setFont(tab.label.getFont().deriveFont(Font.BOLD, 9.5f));
         tab.label.putClientProperty("html.disable", true);
         tab.label.setFont(tab.label.getFont().deriveFont(12f));
-        header.add(tab.label);
+        header.add(tab.methodBadge, BorderLayout.WEST);
+        header.add(tab.label, BorderLayout.CENTER);
         MouseAdapter selectTab = new MouseAdapter() {
             @Override public void mousePressed(MouseEvent e) {
                 if (SwingUtilities.isLeftMouseButton(e)) tabs.setSelectedComponent(tab.page);
             }
         };
+        tab.methodBadge.addMouseListener(selectTab);
         tab.label.addMouseListener(selectTab);
         header.addMouseListener(selectTab);
         JButton close = SearchSurface.button("close", "关闭请求标签页", () -> close(tab));
@@ -138,6 +143,18 @@ final class ApiRequestTabs extends JPanel {
         String title = name.trim().isEmpty() ? "新请求" : name;
         String abbreviated = title.codePointCount(0, title.length()) > 18 ? title.substring(0,title.offsetByCodePoints(0,17))+"…" : title;
         String marker = tab.sending ? "↻ " : tab.dirty ? "● " : "";
+        String m = "GET";
+        if (tab == active && workspace.method.getSelectedItem() != null) {
+            m = workspace.method.getSelectedItem().toString();
+        } else if (tab.draft != null && tab.draft.method >= 0 && tab.draft.method < workspace.method.getItemCount()) {
+            m = workspace.method.getItemAt(tab.draft.method);
+        } else if (tab.request != null) {
+            Object req = tab.request.get("request");
+            m = Objects.toString(req instanceof Map ? ((Map<?, ?>) req).get("method") : tab.request.get("method"), "GET");
+        }
+        String upM = m.toUpperCase(Locale.ROOT);
+        tab.methodBadge.setText(upM.length() > 4 ? upM.substring(0, 3) : upM);
+        tab.methodBadge.setForeground(ApiJsonEditor.methodColor(upM));
         tab.label.setText(marker + abbreviated);
         tab.label.setForeground(tab == active ? Desktop.TEXT : Desktop.MUTED);
         tab.label.setFont(tab.label.getFont().deriveFont(tab == active ? Font.BOLD : Font.PLAIN));
@@ -186,7 +203,12 @@ final class ApiRequestTabs extends JPanel {
             workspace.loadedCollection = request;
             workspace.draftProject = workspace.knownProject(project);
             if (dirty) workspace.api.baseline = Collections.emptyList();
-            workspace.api.requestTabs.setSelectedIndex(0);
+            int initialTab = 0;
+            if (workspace.body.getText().trim().isEmpty()) {
+                if (!workspace.params.getText().trim().isEmpty()) initialTab = 1;
+                else if (!workspace.headers.getText().trim().isEmpty()) initialTab = 2;
+            }
+            workspace.api.requestTabs.setSelectedIndex(initialTab);
             workspace.api.responseTabs.setSelectedIndex(0);
             workspace.api.requestEditor.undo.discardAllEdits();
             render(active);

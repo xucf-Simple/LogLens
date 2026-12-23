@@ -54,7 +54,7 @@ public final class AnalyticsLayoutTest {
                     view.setResults(rows); lab.eventTable.setRowSelectionInterval(4, 4);
                     network.message("界面预览 · 全部为虚构示例日志；未连接真实广告或设备");
                     layout(1920, 1080);
-                    check(network.analyticsHelp.isVisible() && visible(network.analyticsHelp), "help entry visible in page title area");
+                    check(network.headerActions.getComponentCount() == 0, "tool header stays clean without redundant top-right buttons");
                     check(view.columns.getOrientation() == JSplitPane.HORIZONTAL_SPLIT, "wide desktop uses rule/result columns");
                     check(view.columns.getDividerLocation() >= 270 && view.columns.getDividerLocation() <= 370, "configuration width follows design");
                     check(visible(view.startRound) && visible(view.recheck) && visible(view.finish) && visible(view.export), "all primary actions are onscreen");
@@ -77,7 +77,7 @@ public final class AnalyticsLayoutTest {
                     layout(1920, 1080); NetworkToolsTest.picture(out.resolve("analytics-workbench.png"));
                     for (int width : new int[]{1366, 800}) {
                         layout(width, 900);
-                        check(visible(view.startRound) && visible(view.finish) && visible(network.analyticsHelp), "reachable actions at width " + width);
+                        check(visible(view.startRound) && visible(view.finish), "reachable actions at width " + width);
                         check(view.columns.getOrientation() == (width == 800 ? JSplitPane.VERTICAL_SPLIT : JSplitPane.HORIZONTAL_SPLIT), "responsive orientation at width " + width);
                         check(lab.eventTable.getHeight() >= 100, "result rows have useful height at width " + width);
                         NetworkToolsTest.picture(out.resolve("analytics-" + width + ".png"));
@@ -91,8 +91,8 @@ public final class AnalyticsLayoutTest {
                     check(view.chainNote.getText().contains("不判定顺序") && lab.eventDetail.getText().contains("选择一条"), "empty/no-ID state is honest and clears stale details");
                     check(!view.summary.getText().contains("6 条记录"), "cleared results clear counters");
                     view.finished = true;
-                    network.showPage("api"); check(network.analyticsHelp.isVisible(), "all tools expose context-specific help");
-                    network.showPage("analytics"); check(network.analyticsHelp.isVisible() && network.analyticsHelp.getActionListeners().length == 1, "returning page restores wired help entry");
+                    network.showPage("api"); check(network.headerActions.getComponentCount() == 0, "tool header remains uncluttered");
+                    network.showPage("analytics"); check(network.lab.analyticsView != null && network.analyticsHelp.getActionListeners().length == 1, "returning page retains wired analytics help handler");
                     check(view.finished && view.round.getText().contains("已结束"), "returning to a completed round retains final-check state");
                     long sequence = lab.analysisSequence;
                     view.startRound.doClick();

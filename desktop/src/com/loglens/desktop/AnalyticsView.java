@@ -19,13 +19,24 @@ final class AnalyticsView extends JPanel implements Scrollable {
     final JLabel resultNote = label("只检查保留的采集数据；通过不代表后端已入库。", 12, false);
     final JPanel chain = new JPanel(new WrapLayout());
     final JComboBox<String> chainSession = new JComboBox<>();
-    final JButton recheck, startRound, finish, export;
+    final JButton recheck, startRound, finish, export, toggleRules, savePreset, deletePreset;
+    final JComboBox<String> presetBox = new JComboBox<>();
+    final JTabbedPane detailTabs = new JTabbedPane();
+    final javax.swing.table.DefaultTableModel diffModel = new javax.swing.table.DefaultTableModel(new String[]{"规则字段", "期望值", "实际值", "状态"}, 0) {
+        @Override public boolean isCellEditable(int r, int c) { return false; }
+    };
+    final JTable diffTable = new JTable(diffModel);
+    final JTextArea jsonSource = new JTextArea();
+    final ApiJsonEditor jsonEditor;
     final JScrollPane configScroll;
+    final JPanel configCard;
     final JSplitPane columns, resultSplit;
     final JPanel mappings, advanced;
     final JButton mappingToggle, advancedToggle;
-    boolean changingSession;
+    boolean changingSession, updatingPresets, rulesCollapsed;
     boolean finished;
+    private int savedDivider = 345;
+    private static final String CUSTOM_PRESET = "当前自定义规则";
 
     AnalyticsView(LabWorkspace lab) {
         super(new BorderLayout(0, 14));
@@ -41,7 +52,33 @@ final class AnalyticsView extends JPanel implements Scrollable {
         add(steps, BorderLayout.NORTH);
 
         propertyTips();
-        JPanel fields = column(); fields.setBorder(BorderFactory.createEmptyBorder(16, 16, 10, 16));
+        JPanel fields = column(); fields.setBorder(BorderFactory.createEmptyBorder(14, 16, 10, 16));
+        presetBox.setName("analytics-preset-box");
+        presetBox.setFont(presetBox.getFont().deriveFont(12f));
+        presetBox.setToolTipText("切换已保存的埋点校验方案预设");
+        presetBox.addActionListener(e -> {
+            if (updatingPresets) return;
+            String name = Objects.toString(presetBox.getSelectedItem(), "");
+            Map<String, Object> preset = lab.analyticsPresets.get(name);
+            if (preset != null) {
+                lab.applyEventConfig(preset);
+                finished = false;
+                lab.scanEvents(false);
+                refresh();
+            }
+        });
+        savePreset = action("保存", false, this::saveCurrentPreset);
+        savePreset.setMargin(new Insets(3, 8, 3, 8));
+        deletePreset = action("删除", false, this::deleteCurrentPreset);
+        deletePreset.setMargin(new Insets(3, 8, 3, 8));
+        JPanel presetRow = new JPanel(new BorderLayout(6, 0));
+        presetRow.setOpaque(false);
+        presetRow.add(presetBox, BorderLayout.CENTER);
+        JPanel presetBtns = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+        presetBtns.setOpaque(false);
+        presetBtns.add(savePreset); presetBtns.add(deletePreset);
+        presetRow.add(presetBtns, BorderLayout.EAST);
+        addField(fields, "埋点方案预设", presetRow, 32);
         addField(fields, "数据源", lab.eventSource, 36);
         addField(fields, "数据格式", lab.eventFormat, 36);
         lab.eventLive.setOpaque(false); lab.eventLive.setFont(lab.eventLive.getFont().deriveFont(13f));
@@ -64,7 +101,7 @@ final class AnalyticsView extends JPanel implements Scrollable {
         JLabel tip = label("<html>onEvent 自动提取事件名及 info；<br>平铺属性路径填 $。缺少关联 ID 不判定顺序。<br>完整步骤见标题右侧「使用说明」。</html>", 12, false);
         tip.setForeground(Desktop.MUTED); addBlock(fields, tip, 68);
         configScroll = scroll(fields); configScroll.setOpaque(false); configScroll.getViewport().setBackground(Color.WHITE);
-        JPanel config = card("数据源与规则", null, configScroll);
+        configCard = card("数据源与规则", null, configScroll);
         recheck = action("重新校验", false, () -> { finished = false; lab.scanEvents(false); refresh(); });
         startRound = action("开始新一轮", true, () -> {
             finished = false; lab.analysisSequence++; lab.finishPending = false;
@@ -73,12 +110,18 @@ final class AnalyticsView extends JPanel implements Scrollable {
         });
         JPanel configButtons = new JPanel(new GridLayout(1, 2, 8, 0));
         configButtons.setOpaque(false); configButtons.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 14));
-        configButtons.add(recheck); configButtons.add(startRound); config.add(configButtons, BorderLayout.SOUTH);
-        config.setMinimumSize(new Dimension(270, 200));
+        configButtons.add(recheck); configButtons.add(startRound); configCard.add(configButtons, BorderLayout.SOUTH);
+        configCard.setMinimumSize(new Dimension(270, 200));
 
         JPanel right = new ReadingPanel(); right.setOpaque(false); right.setMinimumSize(new Dimension(280, 240));
         JPanel overview = new JPanel(new BorderLayout(12, 0)); overview.setBackground(Color.WHITE); overview.setBorder(new CardBorder(15));
-        overview.add(summary); overview.add(round, BorderLayout.EAST); right.add(overview, BorderLayout.NORTH);
+        toggleRules = action("收起规则", false, this::toggleRulesPane);
+        toggleRules.setName("analytics-toggle-rules");
+        toggleRules.setMargin(new Insets(3, 10, 3, 10));
+        JPanel overviewRight = new JPanel(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        overviewRight.setOpaque(false);
+        overviewRight.add(round); overviewRight.add(toggleRules);
+        overview.add(summary); overview.add(overviewRight, BorderLayout.EAST); right.add(overview, BorderLayout.NORTH);
         JPanel detailStack = new JPanel(new BorderLayout(0, 14)); detailStack.setOpaque(false);
         chain.setOpaque(false); chain.setBorder(BorderFactory.createEmptyBorder(8, 8, 6, 8));
         chainSession.setFont(chainSession.getFont().deriveFont(12f)); chainSession.setPreferredSize(new Dimension(215, 28));
@@ -100,28 +143,29 @@ final class AnalyticsView extends JPanel implements Scrollable {
         result.add(resultNote, BorderLayout.SOUTH);
         lab.eventDetail.setText("选择一条校验结果，查看解析后的字段与原始记录。");
         lab.eventDetail.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 13));
-        JScrollPane detailScroll = scroll(lab.eventDetail);
-        JPanel detail = card("事件原文与解析字段", null, detailScroll);
-        resultSplit = split(JSplitPane.VERTICAL_SPLIT, result, detail, .64);
-        resultSplit.setBorder(null); resultSplit.setOpaque(false); resultSplit.setDividerSize(14); resultSplit.setResizeWeight(.64);
-        result.setMinimumSize(new Dimension(200, 160)); detail.setMinimumSize(new Dimension(200, 130));
+        jsonEditor = new ApiJsonEditor(jsonSource, false, ApiJsonEditor.defaults(), "解析字段 JSON");
+        jsonEditor.setName("analytics-json-editor");
+        jsonEditor.setWrap(true);
+        configureDiffTable();
+        detailTabs.setName("analytics-detail-tabs");
+        ApiWorkbench.addTab(detailTabs, "字段校验对照", scroll(diffTable));
+        ApiWorkbench.addTab(detailTabs, "解析 JSON", jsonEditor);
+        ApiWorkbench.addTab(detailTabs, "原始事件", scroll(lab.eventDetail));
+        JPanel detail = card("事件原文与解析字段", null, detailTabs);
+        resultSplit = split(JSplitPane.VERTICAL_SPLIT, result, detail, .58);
+        resultSplit.setBorder(null); resultSplit.setOpaque(false); resultSplit.setDividerSize(14); resultSplit.setResizeWeight(.58);
+        result.setMinimumSize(new Dimension(200, 160)); detail.setMinimumSize(new Dimension(200, 150));
         detailStack.add(resultSplit); right.add(detailStack);
         JScrollPane readingScroll = scroll(right); readingScroll.setMinimumSize(new Dimension(280, 240));
         readingScroll.getViewport().setBackground(BACK);
-        columns = split(JSplitPane.HORIZONTAL_SPLIT, config, readingScroll, .23);
+        columns = split(JSplitPane.HORIZONTAL_SPLIT, configCard, readingScroll, .23);
         columns.setBorder(null); columns.setOpaque(false); columns.setDividerSize(18); columns.setResizeWeight(0);
         add(columns);
         lab.eventRows.addTableModelListener(e -> refresh());
         lab.eventTable.getSelectionModel().addListSelectionListener(e -> {
             if (e.getValueIsAdjusting()) return;
             Map<String, Object> v = LabWorkspace.selected(lab.eventTable, lab.eventRows);
-            if (v == null) { lab.eventDetail.setText("选择一条校验结果，查看解析后的字段与原始记录。"); return; }
-            lab.eventDetail.setText(v.get("result") + "\n数据格式：" + Objects.toString(v.get("format"), "本轮检查")
-                + "\n\n解析后的字段：\n" + pretty(Objects.toString(v.get("body"), ""))
-                + (v.containsKey("rawBody") ? "\n\n原始记录：\n" + v.get("rawBody") : ""));
-            lab.eventDetail.setCaretPosition(0);
-            String session = Objects.toString(v.get("session"), "");
-            if (!session.isEmpty()) chainSession.setSelectedItem(session);
+            updateSelectedDetail(v);
         });
         DocumentListener changes = new DocumentListener() {
             public void insertUpdate(DocumentEvent e) { refresh(); }
@@ -131,7 +175,150 @@ final class AnalyticsView extends JPanel implements Scrollable {
         lab.order.getDocument().addDocumentListener(changes);
         lab.sessionPath.getDocument().addDocumentListener(changes);
         lab.eventLive.addItemListener(e -> { if (lab.eventLive.isSelected()) finished = false; refresh(); });
+        refreshPresets();
         refresh();
+    }
+
+    private void configureDiffTable() {
+        diffTable.setRowHeight(28);
+        diffTable.setShowGrid(false);
+        diffTable.setFont(new Font(Font.MONOSPACED, Font.PLAIN, 12));
+        diffTable.setSelectionBackground(new Color(233, 240, 253));
+        diffTable.setSelectionForeground(Desktop.TEXT);
+        diffTable.getColumnModel().getColumn(0).setPreferredWidth(150);
+        diffTable.getColumnModel().getColumn(1).setPreferredWidth(180);
+        diffTable.getColumnModel().getColumn(2).setPreferredWidth(220);
+        diffTable.getColumnModel().getColumn(3).setPreferredWidth(100);
+        diffTable.setDefaultRenderer(Object.class, new DefaultTableCellRenderer() {
+            @Override public Component getTableCellRendererComponent(JTable t, Object val, boolean sel, boolean focus, int row, int col) {
+                JLabel c = (JLabel) super.getTableCellRendererComponent(t, val, sel, focus, row, col);
+                c.putClientProperty("html.disable", Boolean.TRUE);
+                c.setBorder(BorderFactory.createEmptyBorder(0, 10, 0, 10));
+                String state = Objects.toString(diffModel.getValueAt(t.convertRowIndexToModel(row), 3), "");
+                boolean ok = "通过".equals(state);
+                if (!sel) {
+                    c.setBackground(ok ? Color.WHITE : new Color(255, 244, 246));
+                    c.setForeground(col == 3 ? (ok ? GREEN : Desktop.RED) : col == 2 && !ok ? Desktop.RED : Desktop.TEXT);
+                }
+                return c;
+            }
+        });
+        ToolLayout.styleTable(diffTable);
+    }
+
+    private void updateSelectedDetail(Map<String, Object> v) {
+        if (v == null) {
+            lab.eventDetail.setText("选择一条校验结果，查看解析后的字段与原始记录。");
+            diffModel.setRowCount(0);
+            jsonSource.setText("");
+            jsonEditor.setJson(false);
+            return;
+        }
+        String bodyStr = Objects.toString(v.get("body"), "");
+        lab.eventDetail.setText(v.get("result") + "\n数据格式：" + Objects.toString(v.get("format"), "本轮检查")
+            + "\n\n解析后的字段：\n" + pretty(bodyStr)
+            + (v.containsKey("rawBody") ? "\n\n原始记录：\n" + v.get("rawBody") : ""));
+        lab.eventDetail.setCaretPosition(0);
+
+        boolean validJson = false;
+        Object parsed = null;
+        if (!bodyStr.trim().isEmpty()) {
+            try { parsed = com.loglens.core.Json.read(bodyStr); validJson = true; } catch (Exception ignored) {}
+        }
+        jsonSource.setText(bodyStr);
+        jsonEditor.setJson(validJson);
+        jsonEditor.mode(validJson);
+
+        diffModel.setRowCount(0);
+        if (parsed != null) {
+            Object props = extractProps(parsed);
+            try {
+                List<EventFieldRule> rules = EventFieldRule.parse(lab.required.getText());
+                for (EventFieldRule rule : rules) {
+                    Object actual = LabModel.path(props, rule.key);
+                    boolean present = actual != null || EventFieldRule.exists(props, rule.key);
+                    String problem = rule.problem(props);
+                    String expectedText = rule.compare ? com.loglens.core.Json.write(rule.expected) : "(必须存在)";
+                    String actualText = present ? com.loglens.core.Json.write(actual) : "缺失";
+                    String statusText = problem.isEmpty() ? "通过" : problem.startsWith("缺字段") ? "缺失" : "值不符";
+                    diffModel.addRow(new Object[]{rule.key, expectedText, actualText, statusText});
+                }
+            } catch (IllegalArgumentException ignored) {}
+        }
+
+        String session = Objects.toString(v.get("session"), "");
+        if (!session.isEmpty()) chainSession.setSelectedItem(session);
+    }
+
+    private Object extractProps(Object parsed) {
+        String propPath = lab.propertyPath.getText().trim();
+        if (propPath.isEmpty() || "$".equals(propPath)) return parsed;
+        Object found = LabModel.path(parsed, propPath);
+        if (found == null && "properties".equals(propPath)) found = LabModel.path(parsed, "info");
+        return found != null ? found : parsed;
+    }
+
+    void toggleRulesPane() {
+        rulesCollapsed = !rulesCollapsed;
+        if (rulesCollapsed) {
+            int cur = columns.getDividerLocation();
+            if (cur >= 240) savedDivider = cur;
+            configCard.setVisible(false);
+            columns.setDividerSize(0);
+            toggleRules.setText("展开规则");
+        } else {
+            configCard.setVisible(true);
+            columns.setDividerSize(18);
+            columns.setDividerLocation(savedDivider);
+            toggleRules.setText("收起规则");
+        }
+        revalidate();
+        repaint();
+    }
+
+    void refreshPresets() {
+        String selected = Objects.toString(presetBox.getSelectedItem(), CUSTOM_PRESET);
+        updatingPresets = true;
+        try {
+            presetBox.removeAllItems();
+            presetBox.addItem(CUSTOM_PRESET);
+            for (String name : lab.analyticsPresets.keySet()) presetBox.addItem(name);
+            if (lab.analyticsPresets.containsKey(selected)) presetBox.setSelectedItem(selected);
+            else presetBox.setSelectedIndex(0);
+            deletePreset.setEnabled(lab.analyticsPresets.containsKey(Objects.toString(presetBox.getSelectedItem(), "")));
+        } finally {
+            updatingPresets = false;
+        }
+    }
+
+    private void saveCurrentPreset() {
+        String current = Objects.toString(presetBox.getSelectedItem(), "");
+        String initial = CUSTOM_PRESET.equals(current) ? "" : current;
+        String name = JOptionPane.showInputDialog(this, "输入埋点方案名称（如：激励视频广告、短剧支付）", initial);
+        if (name == null) return;
+        name = name.trim();
+        if (name.isEmpty() || CUSTOM_PRESET.equals(name)) return;
+        lab.analyticsPresets.put(name, lab.eventConfig());
+        refreshPresets();
+        updatingPresets = true;
+        presetBox.setSelectedItem(name);
+        deletePreset.setEnabled(true);
+        updatingPresets = false;
+        lab.n.save();
+        lab.n.message("已保存埋点方案：" + name);
+    }
+
+    private void deleteCurrentPreset() {
+        String current = Objects.toString(presetBox.getSelectedItem(), "");
+        if (!lab.analyticsPresets.containsKey(current)) return;
+        lab.analyticsPresets.remove(current);
+        refreshPresets();
+        lab.n.save();
+        lab.n.message("已删除埋点方案：" + current);
+    }
+
+    void dispose() {
+        jsonEditor.dispose();
     }
 
     void propertyTips() {
@@ -232,10 +419,10 @@ final class AnalyticsView extends JPanel implements Scrollable {
         int orientation = getWidth() < 820 ? JSplitPane.VERTICAL_SPLIT : JSplitPane.HORIZONTAL_SPLIT;
         if (columns.getOrientation() != orientation) {
             columns.setOrientation(orientation);
-            columns.setDividerLocation(orientation == JSplitPane.HORIZONTAL_SPLIT ? 345 : 250);
+            if (!rulesCollapsed) columns.setDividerLocation(orientation == JSplitPane.HORIZONTAL_SPLIT ? 345 : 250);
         }
         super.doLayout();
-        if (orientation == JSplitPane.HORIZONTAL_SPLIT && columns.getDividerLocation() < 270) columns.setDividerLocation(345);
+        if (!rulesCollapsed && orientation == JSplitPane.HORIZONTAL_SPLIT && columns.getDividerLocation() < 270) columns.setDividerLocation(345);
     }
     public Dimension getPreferredSize() { return new Dimension(1100, 800); }
     public Dimension getPreferredScrollableViewportSize() { return getPreferredSize(); }

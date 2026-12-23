@@ -7,8 +7,8 @@ import java.awt.event.ActionEvent;
 
 class SearchSurface extends JPanel {
     static final int FIND_WIDTH = 354;
-    static final Color DIVIDER = new Color(225, 231, 238);
-    static final Color BACKGROUND = new Color(250, 252, 255);
+    static Color DIVIDER = new Color(225, 231, 238);
+    static Color BACKGROUND = new Color(250, 252, 255);
     private final boolean rounded;
 
     SearchSurface() {
@@ -29,11 +29,12 @@ class SearchSurface extends JPanel {
         }
         Graphics2D g = (Graphics2D) raw.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        g.setColor(new Color(224, 230, 238));
+        boolean dark = AppTheme.current().dark;
+        g.setColor(dark ? AppTheme.blend(Desktop.BORDER, Color.BLACK, 0.35f) : new Color(224, 230, 238));
         g.fillRoundRect(0, 2, getWidth(), getHeight() - 2, 20, 20);
         g.setColor(BACKGROUND);
         g.fillRoundRect(0, 0, getWidth(), getHeight() - 2, 20, 20);
-        g.setColor(new Color(216, 226, 236));
+        g.setColor(dark ? Desktop.BORDER : new Color(216, 226, 236));
         g.drawRoundRect(0, 0, getWidth() - 1, getHeight() - 3, 20, 20);
         g.dispose();
     }

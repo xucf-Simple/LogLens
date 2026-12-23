@@ -21,12 +21,67 @@ final class StoragePaths {
     static Path legacy(){String local=System.getenv("LOCALAPPDATA");return Paths.get(local==null?System.getProperty("user.home"):local,"LogLens").toAbsolutePath().normalize();}
     static Path override(){String p=System.getProperty("loglens.statePath");return p==null?null:Paths.get(p);}
     static Path workspace(){if(override()!=null)return override();return activeRoot==null?legacy().resolve("workspace.json"):activeRoot.resolve("Data/workspace.json");}
+    static Path activity(){return workspace().toAbsolutePath().getParent().resolve("activity.json");}
     static Path root(){if(override()!=null)return override().toAbsolutePath().getParent();return activeRoot==null?legacy():activeRoot;}
     static Path network(){return activeRoot==null||override()!=null?workspace().toAbsolutePath().getParent().resolve("network"):activeRoot.resolve("NetworkData");}
     static Path scratches(){return activeRoot==null||override()!=null?workspace().toAbsolutePath().getParent().resolve("scratches"):activeRoot.resolve("Temp");}
     static Path directory(String name){Path p=root().resolve(name);try{Files.createDirectories(p);}catch(IOException ignored){}return p;}
-    static Path exports(){return directory("Exports");}
+    static Path exports(){return workspaceDir("sessions",directory("Exports"));}
     static Path mappings(){return activeRoot==null&&override()==null?DEFAULT_ROOT.resolve("mapping Files"):directory("mapping Files");}
+    static Path apiDir(){return workspaceDir("api",network());}
+    static Path networkDir(){return workspaceDir("network",network());}
+    static Path terminalDir(){
+        Path def=Paths.get(System.getProperty("user.home")).toAbsolutePath().normalize();
+        return workspaceDir("terminal",def);
+    }
+    static Path notesDir(){return workspaceDir("notes",root().resolve("Data"));}
+    static Path checklistsDir(){return workspaceDir("checklists",root().resolve("Data"));}
+    static Path projectsDir(){return workspaceDir("projects",root().resolve("Json"));}
+    static Path xmindDir(){return workspaceDir("xmind",root().resolve("Exports").resolve("Xmind"));}
+    static String workspacePrefKey(String id){return "workspace.dir."+id;}
+    static Path defaultWorkspaceDir(String id){
+        switch(id){
+            case "sessions": return root().resolve("Exports").toAbsolutePath().normalize();
+            case "api": return network().toAbsolutePath().normalize();
+            case "network": return network().toAbsolutePath().normalize();
+            case "terminal": return Paths.get(System.getProperty("user.home")).toAbsolutePath().normalize();
+            case "notes": return root().resolve("Data").toAbsolutePath().normalize();
+            case "checklists": return root().resolve("Data").toAbsolutePath().normalize();
+            case "projects": return root().resolve("Json").toAbsolutePath().normalize();
+            case "xmind": return root().resolve("Exports").resolve("Xmind").toAbsolutePath().normalize();
+            default: return root().toAbsolutePath().normalize();
+        }
+    }
+    static Path workspaceDir(String id,Path fallback){
+        if(override()!=null)return fallback.toAbsolutePath().normalize();
+        try{
+            String custom=preferences().get(workspacePrefKey(id),"").trim();
+            if(!custom.isEmpty()){
+                Path p=Paths.get(custom).toAbsolutePath().normalize();
+                if(p.isAbsolute())return p;
+            }
+        }catch(Exception ignored){}
+        return fallback.toAbsolutePath().normalize();
+    }
+    static boolean isCustomWorkspaceDir(String id){
+        if(override()!=null)return false;
+        try{return !preferences().get(workspacePrefKey(id),"").trim().isEmpty();}
+        catch(Exception ignored){return false;}
+    }
+    static void setWorkspaceDir(String id,Path target,String copyFileName)throws IOException{
+        Path oldDir=workspaceDir(id,defaultWorkspaceDir(id));
+        Path next=target==null?defaultWorkspaceDir(id):target.toAbsolutePath().normalize();
+        Files.createDirectories(next);
+        if(copyFileName!=null&&!copyFileName.isEmpty()&&!oldDir.equals(next)){
+            Path src=oldDir.resolve(copyFileName),dst=next.resolve(copyFileName);
+            if(Files.isRegularFile(src)&&!Files.exists(dst)){
+                atomic(dst,Files.readAllBytes(src));
+            }
+        }
+        if(target==null)preferences().remove(workspacePrefKey(id));
+        else preferences().put(workspacePrefKey(id),next.toString());
+        try{preferences().flush();}catch(Exception ignored){}
+    }
     static Preferences preferences(){return activePrefs==null||override()!=null?locator():activePrefs;}
     static synchronized void initialize(){
         if(override()!=null)return;

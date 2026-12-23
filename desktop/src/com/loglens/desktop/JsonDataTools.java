@@ -29,6 +29,25 @@ final class JsonDataTools {
     // integer scale. This compares huge JSON numbers without rounding or expanding zeros.
     static String number(String raw){int e=Math.max(raw.indexOf('e'),raw.indexOf('E'));String base=e<0?raw:raw.substring(0,e);BigInteger exponent=e<0?BigInteger.ZERO:new BigInteger(raw.substring(e+1));boolean negative=base.startsWith("-");if(negative)base=base.substring(1);int dot=base.indexOf('.');if(dot>=0){exponent=exponent.subtract(BigInteger.valueOf(base.length()-dot-1));base=base.substring(0,dot)+base.substring(dot+1);}int start=0,end=base.length();while(start<end&&base.charAt(start)=='0')start++;if(start==end)return "0";while(base.charAt(end-1)=='0')end--;exponent=exponent.add(BigInteger.valueOf(base.length()-end));return (negative?"-":"")+base.substring(start,end)+"e"+exponent;}
     static Map<String,JsonStructure.Node> fields(JsonStructure.Node n){Map<String,JsonStructure.Node> result=new LinkedHashMap<>();for(JsonStructure.Node child:n.children)result.put(child.key,child);return result;}
+    static String sortKeysPretty(String value,String label){JsonStructure model=parse(value,label);StringBuilder out=new StringBuilder();writeSorted(model,model.root,0,out);return out.toString();}
+    private static void writeSorted(JsonStructure m,JsonStructure.Node n,int depth,StringBuilder out){
+        if(!n.container()){out.append(m.raw(n));return;}
+        boolean obj=n.type.equals("object");
+        out.append(obj?'{':'[');
+        if(!n.children.isEmpty()){
+            List<JsonStructure.Node> items=new ArrayList<>(n.children);
+            if(obj)items.sort(Comparator.comparing(c->c.key));
+            for(int i=0;i<items.size();i++){
+                if(i>0)out.append(',');
+                out.append('\n');indent(out,depth+1);
+                JsonStructure.Node child=items.get(i);
+                if(obj)out.append(m.text,child.keyStart,child.keyEnd).append(": ");
+                writeSorted(m,child,depth+1,out);
+            }
+            out.append('\n');indent(out,depth);
+        }
+        out.append(obj?'}':']');
+    }
     static JsonStructure parse(String value,String label){try{JsonStructure model=new JsonStructure(value);unique(model.root);return model;}catch(JsonStructure.Invalid ex){int[] lc=JsonEditorFeatures.lineColumn(value,ex.offset);throw new IllegalArgumentException(label+"第 "+lc[0]+" 行，第 "+lc[1]+" 列："+ex.getMessage());}}
     static void unique(JsonStructure.Node node){if(node.type.equals("object")){Set<String> keys=new HashSet<>();for(JsonStructure.Node child:node.children)if(!keys.add(child.key))throw new IllegalArgumentException("同一对象含重复字段 “"+child.key+"”，请先消除重复字段再对比或转换");}for(JsonStructure.Node child:node.children)unique(child);}
     static String convert(String value,String format){JsonStructure model=parse(value,"");StringBuilder out=new StringBuilder();if(format.equals("YAML")){yaml(model,model.root,0,out);out.append('\n');}else if(format.equals("XML")){out.append("<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n");xml(model,model.root,"json",0,out);}else if(format.equals("CSV"))csv(model,out);else throw new IllegalArgumentException("不支持的格式："+format);limit(out);return out.toString();}

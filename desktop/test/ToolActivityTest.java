@@ -13,7 +13,7 @@ public final class ToolActivityTest {
  check(n.isVisible()&&n.selectedTool().equals("api")&&view.category.getItemCount()==3,"opening activity keeps the current tool and filters");
  view.model.addElement(hits.get(0));view.results.setSelectedIndex(0);view.openSelected();check(w.activityPanel==view&&n.bridge.sequence.get()==seq,"opening a record keeps activity open without replay");
  w.showSearch(false,null);WorkspaceSearch search=w.searchPanel;check(search!=null&&w.activityPanel==view,"search is separate from activity sidebar");search.close();
- w.showSearch(true,null);check(w.activityPanel==null&&w.apiCollections.isVisible()&&!w.listScroll.isVisible()&&view.closed,"closing activity returns to the API collection and closes its worker");
+ w.showSearch(true,null);check(w.activityPanel==null&&w.listScroll.isVisible()&&w.apiCollections.isVisible()&&view.closed,"closing activity returns to navigation sidebar while keeping API collection panel and closes its worker");
  Path apk=out.resolve("测试包 1.apk");
  w.toolActivity.application("安装测试包","完成","com.example.fixture",apk,String.join("",Collections.nCopies(64,"1")));
  w.toolActivity.application("复制包名","完成","com.example.fixture",null,"");
@@ -38,9 +38,24 @@ public final class ToolActivityTest {
  String copiedLog="copied-body-needle 中文\nsecond line";
  restored.workspace.toolActivity.logCopied(ToolActivity.COPY_BODY,copiedLog);
  WorkspaceState.save(restored);
+ String wsRaw=new String(Files.readAllBytes(out.resolve("workspace.json")),java.nio.charset.StandardCharsets.UTF_8);
+ check(!wsRaw.contains("copied-body-needle")&&!wsRaw.contains("toolActivity"),"workspace.json stays lean without inline activity/copied logs");
+ check(Files.isRegularFile(out.resolve("activity.json")),"activity is persisted in dedicated activity.json");
  Desktop reload=new Desktop(true);
  reload.refreshTimer.stop();reload.sessions.clear();reload.tabs.removeAll();
  check(WorkspaceState.load(reload),"copied log survives real workspace save and reload");
+ // Verify legacy inline sidebar.toolActivity migrates cleanly when activity.json is absent
+ Path legacyDir=Files.createTempDirectory(out,"legacy-activity-");
+ Path legacyWs=legacyDir.resolve("workspace.json");
+ Map<String,Object> legacyData=(Map<String,Object>)Json.read(wsRaw);
+ ((Map<String,Object>)legacyData.get("sidebar")).put("toolActivity",restored.workspace.toolActivity.snapshot());
+ Files.write(legacyWs,Json.write(legacyData).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+ String prevState=System.getProperty("loglens.statePath");
+ System.setProperty("loglens.statePath",legacyWs.toString());
+ Desktop migrated=new Desktop(true);migrated.refreshTimer.stop();migrated.sessions.clear();migrated.tabs.removeAll();
+ check(WorkspaceState.load(migrated)&&migrated.workspace.toolActivity.snapshot().stream().anyMatch(op->ToolActivity.copiedLog(op).contains("copied-body-needle")),"legacy inline sidebar.toolActivity migrates losslessly");
+ NavigationProjectsTest.stop(migrated);
+ System.setProperty("loglens.statePath",prevState);
  List<WorkspaceIndex.Hit> logHits=new WorkspaceIndex(reload.workspace,true).find("second line","日志",false,null,()->false);
  check(logHits.size()==1&&logHits.get(0).preview.contains("copied-body-needle"),"copied log is searchable by its second line and includes a preview");
  List<WorkspaceIndex.Hit> activityHits=new WorkspaceIndex(reload.workspace,true).find("copied-body-needle","全部",true,null,()->false);
@@ -57,6 +72,49 @@ public final class ToolActivityTest {
  check(ToolActivity.copyExcerpt(latest)&&ToolActivity.copiedLog(latest).length()==64*1024-1,"oversized copy keeps an explicit excerpt without splitting a surrogate pair");
  check(history.stream().mapToInt(op->ToolActivity.copiedLog(op).length()).sum()<=1024*1024,"cumulative clipboard history stays bounded");
  NavigationProjectsTest.stop(reload);
+ // Verify Bundle snapshot details, preview summaries, Diff comparison, AI & Activity snapshots
+ String bundleReport1="设备：Android · SM-A136S\n包名：sharego.shareit.transfer.files\n当前安装的 APK 分包（pm path）\n"
+  +"base.apk · 7.24 MB\n/data/app/~~old/sharego.shareit.transfer.files/base.apk\n"
+  +"split_legacy.apk · 1.20 MB\n/data/app/~~old/sharego.shareit.transfer.files/split_legacy.apk";
+ String bundleReport2="设备：Android · SM-A136S\n包名：sharego.shareit.transfer.files\n当前安装的 APK 分包（pm path）\n"
+  +"base.apk · 7.50 MB\n/data/app/~~new/sharego.shareit.transfer.files/base.apk\n"
+  +"split_feature_share.apk · 2.40 MB\n/data/app/~~new/sharego.shareit.transfer.files/split_feature_share.apk";
+ w.toolActivity.applicationDetails("查看当前包下发的 Bundle","完成","sharego.shareit.transfer.files",bundleReport1);
+ Thread.sleep(5);
+ w.toolActivity.applicationDetails("查看当前包下发的 Bundle","完成","sharego.shareit.transfer.files",bundleReport2);
+ w.toolActivity.details("logs","AI 解析日志","完成","模型：LongCat-2.5\n\n=== AI 解析结果 ===\n网络连接被对端重置，建议检查服务端 Keep-Alive 超时配置。\n\n=== 发送给 AI 的脱敏内容 ===\njava.net.SocketException: Connection reset");
+ w.toolActivity.applicationDetails("查看当前 Activity","完成","sharego.shareit.transfer.files","包名：sharego.shareit.transfer.files\nActivity：sharego.shareit.transfer.files/.ShareHomeActivity\n来源：前台 Resumed");
+ List<WorkspaceIndex.Hit> bundleHits=new WorkspaceIndex(w,true).find("查看当前包下发的 Bundle","工具活动",false,null,()->false);
+ check(bundleHits.size()==2&&bundleHits.get(0).preview.contains("2 个分包")&&bundleHits.get(0).preview.contains("base.apk")&&!bundleHits.get(0).preview.contains("点击进入对应工具"),"Bundle search hit shows real summary instead of generic placeholder");
+ WorkspaceSearch ctxCheck=new WorkspaceSearch(w,false,null);
+ JPopupMenu bundleMenu=ctxCheck.resultMenu(bundleHits.get(0));
+ check(bundleMenu.getComponentCount()>=3&&((JMenuItem)bundleMenu.getComponent(0)).getText().equals("查看结果快照")&&((JMenuItem)bundleMenu.getComponent(1)).getText().equals("复制 Bundle 清单"),"Bundle context menu exposes snapshot view and copy");
+ ctxCheck.close();
+ ActivitySnapshotDialog.lastView=null;
+ bundleHits.get(1).action.run();
+ check(ActivitySnapshotDialog.lastView!=null&&ActivitySnapshotDialog.lastView.bundleMode&&ActivitySnapshotDialog.lastView.tableModel.getRowCount()==2,"clicking historical Bundle opens structured snapshot table");
+ check(ActivitySnapshotDialog.lastView.compareOtherBtn.isEnabled(),"peer historical Bundle snapshot enables offline diff button");
+ ActivitySnapshotDialog.lastView.compareOtherBtn.doClick(0);
+ check(ActivitySnapshotDialog.lastView.currentDiff!=null&&ActivitySnapshotDialog.lastView.currentDiff.size()==3,"offline diff compares baseline vs newer snapshot");
+ check(ActivitySnapshotDialog.lastView.currentDiff.get(0).kind==ActivitySnapshotDialog.DiffKind.ADDED&&ActivitySnapshotDialog.lastView.currentDiff.get(0).name.equals("split_feature_share.apk"),"diff highlights newly delivered dynamic split first");
+ check(ActivitySnapshotDialog.lastView.currentDiff.get(1).kind==ActivitySnapshotDialog.DiffKind.CHANGED&&ActivitySnapshotDialog.lastView.currentDiff.get(1).sizeDisplay.contains("7.24 MB → 7.50 MB"),"diff detects base APK size change");
+ check(ActivitySnapshotDialog.lastView.currentDiff.get(2).kind==ActivitySnapshotDialog.DiffKind.REMOVED&&ActivitySnapshotDialog.lastView.currentDiff.get(2).name.equals("split_legacy.apk"),"diff detects removed split");
+ ActivitySnapshotDialog.lastView.setSize(1040,540);Desktop.layout(ActivitySnapshotDialog.lastView);
+ java.awt.image.BufferedImage diffImg=new java.awt.image.BufferedImage(1040,540,java.awt.image.BufferedImage.TYPE_INT_RGB);
+ java.awt.Graphics2D dg=diffImg.createGraphics();ActivitySnapshotDialog.lastView.paint(dg);dg.dispose();
+ javax.imageio.ImageIO.write(diffImg,"png",out.resolve("bundle-snapshot-diff.png").toFile());
+ ActivitySnapshotDialog.lastView.copyBtn.doClick(0);
+ check(copied.get().contains("+ 新增")&&copied.get().contains("split_feature_share.apk"),"copy button copies full diff report in diff mode");
+ ActivitySnapshotDialog.lastView.resetViewBtn.doClick(0);
+ check(ActivitySnapshotDialog.lastView.currentDiff==null&&ActivitySnapshotDialog.lastView.tableModel.getRowCount()==2,"reset returns to pure baseline snapshot");
+ List<WorkspaceIndex.Hit> aiHits=new WorkspaceIndex(w,true).find("Keep-Alive","工具活动",false,null,()->false);
+ check(aiHits.size()==1&&aiHits.get(0).preview.contains("网络连接被对端重置"),"AI snapshot is searchable and previews AI conclusion");
+ aiHits.get(0).action.run();
+ check(ActivitySnapshotDialog.lastView!=null&&!ActivitySnapshotDialog.lastView.bundleMode&&ActivitySnapshotDialog.lastView.detailArea.getText().contains("LongCat-2.5"),"clicking AI activity opens recorded AI snapshot without re-calling API");
+ List<WorkspaceIndex.Hit> actHits=new WorkspaceIndex(w,true).find("ShareHomeActivity","工具活动",false,null,()->false);
+ check(actHits.size()==1&&actHits.get(0).preview.contains("ShareHomeActivity"),"Activity capture snapshot is searchable with preview");
+ actHits.get(0).action.run();
+ check(ActivitySnapshotDialog.lastView!=null&&ActivitySnapshotDialog.lastView.detailArea.getText().contains("ShareHomeActivity"),"clicking Activity record opens captured component snapshot");
  check(d.tabs.getTabCount()==tabs&&d.active.editor.text.getDocument()==document,"activity leaves sessions and log document intact");NavigationProjectsTest.stop(restored);NavigationProjectsTest.stop(d);
  }catch(Exception e){throw new RuntimeException(e);}});System.out.println("PASS tool activity: "+checks+" checks, actual hooks, privacy, bounded persistence, filtering and navigation without replay");System.exit(0);}catch(Throwable e){e.printStackTrace();System.exit(1);}}
 }

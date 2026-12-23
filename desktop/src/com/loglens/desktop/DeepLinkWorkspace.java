@@ -27,21 +27,59 @@ final class DeepLinkWorkspace extends JPanel {
         ToolLayout.styleTable(table);table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);table.putClientProperty("terminateEditOnFocusLost",true);table.getColumnModel().getColumn(0).setPreferredWidth(140);table.getColumnModel().getColumn(1).setPreferredWidth(280);table.getColumnModel().getColumn(2).setPreferredWidth(58);table.getColumnModel().getColumn(2).setMaxWidth(75);
         table.getSelectionModel().addListSelectionListener(e->{if(!e.getValueIsAdjusting())selectValue();});
         table.addPropertyChangeListener("tableCellEditor",e->{if(table.isEditing())invalidateGenerated();});
-        JPanel source=new JPanel(new BorderLayout(10,0));source.setOpaque(false);source.add(ToolLayout.field("原始 Deep Link",ToolLayout.edit(input,3)));source.add(ToolLayout.row(parse),BorderLayout.EAST);
-        JPanel base=new JPanel(new BorderLayout(8,8));base.setOpaque(false);base.setBorder(BorderFactory.createEmptyBorder(0,12,9,12));
-        scheme.setPreferredSize(new Dimension(105,32));JPanel address=new JPanel(new BorderLayout(8,0));address.setOpaque(false);JComponent schemeField=ToolLayout.field("协议（不含 :）",scheme);schemeField.setPreferredSize(new Dimension(130,58));address.add(schemeField,BorderLayout.WEST);address.add(ToolLayout.field("主机与路径（如 //open/page）",route));base.add(address);base.add(ToolLayout.field("Fragment（可选，保留原文，不含 #）",fragment),BorderLayout.SOUTH);
-        JPanel parameters=new JPanel(new BorderLayout());parameters.setOpaque(false);parameters.add(base,BorderLayout.NORTH);parameters.add(ToolLayout.scrolling(table));
-        JPanel editor=new JPanel(new BorderLayout(0,8));editor.setOpaque(false);editor.setBorder(BorderFactory.createEmptyBorder(0,12,8,12));editor.add(selection,BorderLayout.NORTH);editor.add(ToolLayout.scrolling(valueEditor));
+        JScrollPane inputScroll=ToolLayout.scrolling(input);inputScroll.setPreferredSize(new Dimension(260,54));
+        inputScroll.setBorder(BorderFactory.createLineBorder(Desktop.BORDER,1,true));
+        parse.putClientProperty("FlatLaf.style","arc: 8; background: "+AppTheme.hex(Desktop.BLUE)+"; foreground: #FFFFFF; borderWidth: 0");
+        parse.setMargin(new Insets(6,16,6,16));
+        JPanel sourceInner=new JPanel(new BorderLayout(10,0));sourceInner.setOpaque(false);sourceInner.setBorder(BorderFactory.createEmptyBorder(0,12,8,12));
+        sourceInner.add(inputScroll,BorderLayout.CENTER);
+        JPanel parseWrap=new JPanel(new BorderLayout());parseWrap.setOpaque(false);parseWrap.add(parse,BorderLayout.NORTH);
+        sourceInner.add(parseWrap,BorderLayout.EAST);
+        JPanel source=compactCard("原始 Deep Link",sourceInner,null);
+
+        JPanel base=new JPanel(new BorderLayout(8,0));base.setOpaque(false);base.setBorder(BorderFactory.createEmptyBorder(0,12,8,12));
+        String inputStyle="arc: 8; borderColor: "+AppTheme.hex(Desktop.BORDER);
+        for(JTextField tf:new JTextField[]{scheme,route,fragment,packageName})tf.putClientProperty("FlatLaf.style",inputStyle);
+        scheme.setPreferredSize(new Dimension(96,30));route.setPreferredSize(new Dimension(220,30));fragment.setPreferredSize(new Dimension(130,30));packageName.setPreferredSize(new Dimension(170,30));
+        JComponent schemeField=ToolLayout.field("协议（不含 :）",scheme);schemeField.setPreferredSize(new Dimension(118,52));
+        JComponent fragField=ToolLayout.field("Fragment（不含 #）",fragment);fragField.setPreferredSize(new Dimension(150,52));
+        base.add(schemeField,BorderLayout.WEST);base.add(ToolLayout.field("主机与路径（如 //open/page）",route),BorderLayout.CENTER);base.add(fragField,BorderLayout.EAST);
+        JPanel parameters=new JPanel(new BorderLayout());parameters.setOpaque(false);parameters.add(base,BorderLayout.NORTH);
+        JScrollPane tableScroll=ToolLayout.scrolling(table);tableScroll.setBorder(BorderFactory.createMatteBorder(1,0,0,0,Desktop.BORDER));
+        parameters.add(tableScroll);
+        JPanel editor=new JPanel(new BorderLayout(0,8));editor.setOpaque(false);editor.setBorder(BorderFactory.createEmptyBorder(0,12,8,12));editor.add(selection,BorderLayout.NORTH);
+        JScrollPane valScroll=ToolLayout.scrolling(valueEditor);valScroll.setBorder(BorderFactory.createLineBorder(Desktop.BORDER,1,true));
+        editor.add(valScroll);
+        generate.putClientProperty("FlatLaf.style","arc: 8; background: "+AppTheme.hex(Desktop.BLUE)+"; foreground: #FFFFFF; borderWidth: 0");
         JComponent parameterView=new ToolLayout.Auxiliary(ToolLayout.card("解析后的参数",parameters,ToolLayout.footer(add,remove,generate)),ToolLayout.card("参数值编辑",editor,ToolLayout.footer(ToolLayout.action("解码一层",()->codec(false)),ToolLayout.action("编码一层",()->codec(true)))),"参数值编辑",960);
-        JPanel generated=new JPanel(new BorderLayout(8,6));generated.setOpaque(false);generated.add(ToolLayout.field("生成后的 Deep Link",ToolLayout.edit(output,2)));generated.add(ToolLayout.row(copy,qr),BorderLayout.EAST);
-        JPanel target=new JPanel(new BorderLayout(0,4));target.setOpaque(false);target.add(ToolLayout.row(ToolLayout.label("目标设备",12,false),device,ToolLayout.label("限定包名（可选）",12,false),packageName,jumpOriginal,jumpGenerated,details));target.add(ToolLayout.wrap(feedback),BorderLayout.SOUTH);
-        JPanel bottom=new JPanel(new BorderLayout(0,7));bottom.setOpaque(false);bottom.add(generated);bottom.add(target,BorderLayout.SOUTH);
-        JPanel content=new JPanel(new BorderLayout(0,12));content.setOpaque(false);content.add(source,BorderLayout.NORTH);content.add(parameterView);content.add(bottom,BorderLayout.SOUTH);JPanel page=new JPanel(new BorderLayout(0,10));page.setName("tool-page-deeplink");page.setOpaque(false);page.add(ToolLayout.note(ToolHelp.meta("deeplink")[0]),BorderLayout.NORTH);page.add(content);add(page);
+
+        JScrollPane outputScroll=ToolLayout.scrolling(output);outputScroll.setPreferredSize(new Dimension(260,38));
+        outputScroll.setBorder(BorderFactory.createLineBorder(Desktop.BORDER,1,true));
+        JPanel genInner=new JPanel(new BorderLayout(10,0));genInner.setOpaque(false);genInner.setBorder(BorderFactory.createEmptyBorder(0,12,8,12));
+        genInner.add(outputScroll,BorderLayout.CENTER);genInner.add(ToolLayout.row(copy,qr),BorderLayout.EAST);
+        JPanel targetBar=new JPanel(new BorderLayout(0,3));targetBar.setOpaque(false);targetBar.setBorder(BorderFactory.createCompoundBorder(BorderFactory.createMatteBorder(1,0,0,0,ToolLayout.LINE),BorderFactory.createEmptyBorder(6,12,6,12)));
+        targetBar.add(ToolLayout.row(ToolLayout.label("目标设备",12,false),device,ToolLayout.label("限定包名（可选）",12,false),packageName,jumpOriginal,jumpGenerated,details),BorderLayout.NORTH);
+        targetBar.add(ToolLayout.wrap(feedback),BorderLayout.SOUTH);
+        JPanel bottom=compactCard("生成结果与设备跳转",genInner,targetBar);
+        JPanel content=new JPanel(new BorderLayout(0,8));content.setOpaque(false);content.add(source,BorderLayout.NORTH);content.add(parameterView);content.add(bottom,BorderLayout.SOUTH);JPanel page=new JPanel(new BorderLayout(0,6));page.setName("tool-page-deeplink");page.setOpaque(false);page.add(ToolLayout.note(ToolHelp.meta("deeplink")[0]),BorderLayout.NORTH);page.add(content);add(page);
         feedback.setForeground(ToolLayout.MUTED);selection.setForeground(ToolLayout.MUTED);
         ToolLayout.watch(()->{if(loading)return;model=null;parsedSource="";rows.fireTableDataChanged();selectValue();invalidateGenerated();message("输入已修改，请重新解析");updateActions();},input);
         ToolLayout.watch(()->{if(!loading)invalidateGenerated();},scheme,route,fragment);
         ToolLayout.watch(()->{if(loadingValue||model==null)return;int at=table.getSelectedRow();if(at<0||at>=model.params.size())return;DeepLinkModel.Param param=model.params.get(at);param.value=valueEditor.getText();if(!param.value.isEmpty())param.equals=true;rows.fireTableRowsUpdated(at,at);invalidateGenerated();},valueEditor);
         device.addActionListener(e->updateActions());refreshDevices();updateActions();
+    }
+    private static JPanel compactCard(String title,JComponent body,JComponent footer){
+        JPanel p=new JPanel(new BorderLayout());
+        p.setBackground(AppTheme.current().dark?Desktop.PANEL:Color.WHITE);
+        p.setBorder(new ToolLayout.CardBorder());
+        JPanel h=new JPanel(new BorderLayout());
+        h.setOpaque(false);
+        h.setBorder(BorderFactory.createEmptyBorder(7,12,5,12));
+        h.add(ToolLayout.label(title,13,true));
+        p.add(h,BorderLayout.NORTH);
+        p.add(body,BorderLayout.CENTER);
+        if(footer!=null)p.add(footer,BorderLayout.SOUTH);
+        return p;
     }
     void message(String text){feedback.setText(text);feedback.setToolTipText(text);}
     void invalidateGenerated(){output.setText("");if(model!=null&&!loading)message("参数已修改，请重新生成链接");updateActions();}

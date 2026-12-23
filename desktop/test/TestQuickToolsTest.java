@@ -102,6 +102,35 @@ public final class TestQuickToolsTest {
         await(()->tools.waitingStatus.getText().startsWith("等待超时"),"no-match timeout");
         SwingUtilities.invokeAndWait(()->{
             check(!tools.openWait.isEnabled()&&tools.startWait.isEnabled(),"timeout releases the controls with no stale hit");
+
+            // Verify ForegroundActivityPanel ignores transient updating=true ComboBox refreshes (3s device polling)
+            Desktop.Session s=desktop.active;
+            Desktop.DeviceInfo phone=new Desktop.DeviceInfo("CPH2735-serial","CPH2735",true,"device");
+            s.updating=true;s.device.removeAllItems();s.device.addItem(phone);s.device.setSelectedItem(phone);s.updating=false;
+            s.serial=phone.serial;s.applications.update();
+            ApplicationService.Target tgt=s.applications.target();
+            check(tgt!=null&&tgt.device.serial.equals(phone.serial),"online Android device must produce valid target");
+            ForegroundActivityPanel fg=new ForegroundActivityPanel(s.applications,tgt);
+            fg.activeForTest=true;
+            java.awt.event.ItemListener listener=ev->fg.deviceChanged();
+            s.device.addItemListener(listener);
+            ForegroundActivity sampleAct=ForegroundActivity.resumed("ResumedActivity: ActivityRecord{x u0 com.demo/.MainActivity t1}");
+            fg.render(sampleAct);
+            check(fg.activity.getText().contains("com.demo.MainActivity"),"rendered foreground activity visible");
+            // Simulate 3-second background device poll while same device stays online
+            s.devices(Collections.singletonList(new Desktop.DeviceInfo("CPH2735-serial","CPH2735",true,"device")));
+            check(!fg.info.getText().contains("离线"),"periodic device refresh for same online device must not falsely mark offline, got: "+fg.info.getText());
+            check(fg.activity.getText().contains("com.demo.MainActivity"),"periodic device refresh must preserve displayed Activity");
+            // Simulate real disconnect -> panel invalidates cleanly
+            s.devices(Collections.singletonList(new Desktop.DeviceInfo("CPH2735-serial","CPH2735",false,"offline")));
+            fg.deviceChanged();
+            check(fg.info.getText().contains("设备已离线或已切换"),"real disconnect must mark panel offline");
+            // Simulate device coming back online -> panel recovers automatically
+            s.devices(Collections.singletonList(new Desktop.DeviceInfo("CPH2735-serial","CPH2735",true,"device")));
+            fg.deviceChanged();
+            check(fg.refresh.isEnabled()&&fg.recordButton.isEnabled(),"reconnecting same device must re-enable controls");
+            s.device.removeItemListener(listener);
+
             desktop.workspace.closeNetwork();
             desktop.work.shutdownNow();desktop.monitor.shutdownNow();desktop.logFilterWork.shutdownNow();
         });

@@ -139,8 +139,8 @@ final class QrGenerator extends JPanel {
     static final class Preview extends JPanel {
         Code code;
         Preview(){setPreferredSize(new Dimension(420,420));setMinimumSize(new Dimension(120,120));getAccessibleContext().setAccessibleName("二维码预览");}
-        protected void paintComponent(Graphics raw){super.paintComponent(raw);Graphics2D g=(Graphics2D)raw.create();g.setColor(Color.WHITE);g.fillRect(0,0,getWidth(),getHeight());
-            if(code!=null){int modules=code.modules.getWidth(),scale=Math.min(Math.min(getWidth()-16,getHeight()-16),480)/modules;if(scale>0)code.draw(g,(getWidth()-modules*scale)/2,(getHeight()-modules*scale)/2,scale);else placeholder(g,"请放大窗口查看二维码");}
+        protected void paintComponent(Graphics raw){super.paintComponent(raw);Graphics2D g=(Graphics2D)raw.create();g.setColor(Desktop.BG);g.fillRect(0,0,getWidth(),getHeight());
+            if(code!=null){int modules=code.modules.getWidth(),scale=Math.min(Math.min(getWidth()-32,getHeight()-32),480)/modules;if(scale>0){int qrSize=modules*scale,qx=(getWidth()-qrSize)/2,qy=(getHeight()-qrSize)/2;if(AppTheme.current().dark){g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);g.setColor(Color.WHITE);g.fillRoundRect(qx-10,qy-10,qrSize+20,qrSize+20,14,14);}code.draw(g,qx,qy,scale);}else placeholder(g,"请放大窗口查看二维码");}
             else placeholder(g,"生成后在此显示二维码");g.dispose();}
         void placeholder(Graphics2D g,String text){g.setFont(new Font("Microsoft YaHei UI",0,13));g.setColor(ToolLayout.MUTED);g.drawString(text,Math.max(8,(getWidth()-g.getFontMetrics().stringWidth(text))/2),Math.max(24,getHeight()/2));}
     }

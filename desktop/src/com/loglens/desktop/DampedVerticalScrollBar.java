@@ -13,11 +13,11 @@ final class DampedVerticalScrollBar extends JScrollBar {
     final Timer repeat=new Timer(90,e->repeatPage());
     IntConsumer onManual=ignored->{},onStep=ignored->{};
     IntUnaryOperator unit=ignored->24;
-    double position,target,dragScale,boundaryFrom,boundaryElapsed;
-    int mouseY,knownValue,direction,boundaryDirection,repeatDirection;
+    double position,target,boundaryFrom,boundaryElapsed;
+    int dragOffset,knownValue,direction,boundaryDirection,repeatDirection;
     long lastTick;boolean applying,dragging,disposed;
     DampedVerticalScrollBar(){
-        super(VERTICAL);setToolTipText("缓动上下滚动 · 拖至底端恢复跟随最新");repeat.setInitialDelay(350);
+        super(VERTICAL);setToolTipText("滚轮缓动滚动 · 拖动滑块实时定位 · 拖至底端恢复跟随最新");repeat.setInitialDelay(350);
         addAdjustmentListener(e->{if(!applying&&getValue()!=knownValue)cancelMotion();});
         bind("UP",()->move(-getUnitIncrement(-1)));bind("DOWN",()->move(getUnitIncrement(1)));
         bind("PAGE_UP",()->move(-getBlockIncrement(-1)));bind("PAGE_DOWN",()->move(getBlockIncrement(1)));
@@ -47,14 +47,40 @@ final class DampedVerticalScrollBar extends JScrollBar {
         onManual.accept(dir);direction=dir;position=getValue();boundaryFrom=position;boundaryElapsed=0;boundaryDirection=dir;target=dir>0?maximum():getMinimum();
         if(Math.abs(target-position)<.5){boundaryDirection=0;onStep.accept(dir);return;}start();
     }
-    void beginDrag(int y,int trackHeight,int thumbHeight){if(disposed)return;cancelMotion();dragging=true;mouseY=y;dragScale=.65*Math.min(4.0,(double)(maximum()-getMinimum())/Math.max(1,trackHeight-thumbHeight));setValueIsAdjusting(true);}
-    void dragTo(int y,int trackStart,int trackHeight,int thumbHeight){
-        if(!dragging)return;int delta=y-mouseY;mouseY=y;
-        if(y>=trackStart+trackHeight-Math.max(2,thumbHeight/2)){boundary(1);return;}
-        if(y<=trackStart+Math.max(2,thumbHeight/2)){boundary(-1);return;}
-        if(delta!=0)move(delta*dragScale);
+    void beginDrag(int y,int thumbY){
+        if(disposed)return;
+        cancelMotion();
+        dragging=true;
+        dragOffset=y-thumbY;
+        direction=0;
+        setValueIsAdjusting(true);
+        onManual.accept(0);
     }
-    void release(){repeat.stop();if(!dragging)return;dragging=false;setValueIsAdjusting(false);if(boundaryDirection==0)target=clamp(Math.max(position-96,Math.min(position+96,target)));}
+    void dragTo(int y,int trackStart,int trackHeight,int thumbHeight){
+        if(!dragging||disposed)return;
+        int travel=Math.max(1,trackHeight-thumbHeight);
+        double ratio=Math.max(0.0,Math.min(1.0,(double)(y-dragOffset-trackStart)/travel));
+        int next=(int)Math.round(getMinimum()+ratio*(maximum()-getMinimum()));
+        int prev=getValue();
+        if(next==prev)return;
+        direction=next>prev?1:-1;
+        onManual.accept(direction);
+        applying=true;
+        try{
+            super.setValue(next);
+            position=target=knownValue=getValue();
+            onStep.accept(direction);
+        }finally{applying=false;}
+    }
+    void release(){
+        repeat.stop();
+        if(!dragging)return;
+        int lastDir=direction;
+        dragging=false;
+        setValueIsAdjusting(false);
+        position=target=knownValue=getValue();
+        if(lastDir>0&&getValue()>=maximum()-2)onStep.accept(1);
+    }
     void tick(){long now=System.nanoTime();double seconds=Math.min(.05,Math.max(.001,(now-lastTick)/1_000_000_000.0));lastTick=now;advance(seconds);}
     void advance(double seconds){
         if(disposed)return;
@@ -69,8 +95,15 @@ final class DampedVerticalScrollBar extends JScrollBar {
         protected void scrollByUnit(int direction){move(direction*getUnitIncrement(direction));}
         protected void scrollByBlock(int direction){move(direction*getBlockIncrement(direction));}
         protected TrackListener createTrackListener(){return new TrackListener(){
-            public void mousePressed(MouseEvent event){if(!isEnabled()||!SwingUtilities.isLeftMouseButton(event))return;if(getThumbBounds().contains(event.getPoint())){isDragging=true;beginDrag(event.getY(),trackRect.height,getThumbBounds().height);}else{repeatDirection=event.getY()<getThumbBounds().y?-1:1;move(repeatDirection*getBlockIncrement(repeatDirection));repeat.start();}}
-            public void mouseDragged(MouseEvent event){dragTo(event.getY(),trackRect.y,trackRect.height,getThumbBounds().height);}
+            public void mousePressed(MouseEvent event){if(!isEnabled()||!SwingUtilities.isLeftMouseButton(event))return;if(getThumbBounds().contains(event.getPoint())){isDragging=true;beginDrag(event.getY(),getThumbBounds().y);}else{repeatDirection=event.getY()<getThumbBounds().y?-1:1;move(repeatDirection*getBlockIncrement(repeatDirection));repeat.start();}}
+            public void mouseDragged(MouseEvent event){
+                if(!dragging)return;
+                int thumbH=getThumbBounds().height;
+                int minY=trackRect.y,maxY=Math.max(minY,trackRect.y+trackRect.height-thumbH);
+                int nextThumbY=Math.max(minY,Math.min(maxY,event.getY()-dragOffset));
+                setThumbBounds(thumbRect.x,nextThumbY,thumbRect.width,thumbH);
+                dragTo(event.getY(),trackRect.y,trackRect.height,thumbH);
+            }
             public void mouseReleased(MouseEvent event){if(SwingUtilities.isLeftMouseButton(event)){isDragging=false;release();repaint();}}
         };}
         Rectangle thumb(){return new Rectangle(getThumbBounds());}

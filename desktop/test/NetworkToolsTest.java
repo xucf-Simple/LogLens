@@ -55,6 +55,34 @@ public final class NetworkToolsTest {
             Map<String,Object> afterTabs=wait(n.bridge.call("status"));check(Boolean.TRUE.equals(afterTabs.get("running"))&&((Number)afterTabs.get("port")).intValue()==proxy&&n.bridge.process==originalNetworkProcess,"proxy port and process unchanged across tabs");
             on(()->{n.setProxyStatus(state);n.flushFlows();check(!n.flows.isEmpty(),"real completed flow reaches JTable cache");n.flowTable.setRowSelectionInterval(0,0);check(n.responseText.getText().contains("本机测试成功"),"selected response visible");Map<String,Object> extra=new LinkedHashMap<>(n.flows.get(0));extra.put("id","selection-fixture");Object selected=n.selectedFlow().get("id");n.incoming.offer(extra);n.flushFlows();check(Objects.equals(selected,n.selectedFlow().get("id")),"new captured traffic keeps selected row and readable details");n.replay();check(n.url.getText().equals(address)&&n.page.equals("api"),"editing request copies draft without sending");n.url.setText(address);n.method.setSelectedItem("GET");n.viaProxy.setSelected(false);n.send.doClick();});
             long until=System.currentTimeMillis()+6000;final boolean[] done={false};while(System.currentTimeMillis()<until){on(()->done[0]=n.send.isEnabled()&&n.responseInfo.getText().startsWith("200"));if(done[0])break;Thread.sleep(30);}check(done[0],"actual Send button completes asynchronously");on(()->{check(n.apiResponse.getText().contains("本机测试成功"),"actual API response rendered");check(!n.responseFile.isEmpty(),"complete response cached outside text preview");});
+            on(()->{
+                Map<String,Object> getFlow=WorkspaceState.map("id","replay-get-query","time",1794300000,"method","GET",
+                    "url","https://api.example.test/drama/v5/detail?drama_id=msK4LV&api_version=1&lang=zh",
+                    "status",200,"elapsedMs",672,"client","192.168.6.163",
+                    "requestHeaders",Arrays.asList(Arrays.asList(":authority","api.example.test"),Arrays.asList("Host","api.example.test"),Arrays.asList("X-Token","tok-123"),Arrays.asList("Content-Length","0")),
+                    "requestBody","",
+                    "responseHeaders",Arrays.asList(Arrays.asList("Content-Type","application/json")),
+                    "responseBody","{\"drama_id\":\"msK4LV\",\"result_code\":200}");
+                n.flows.add(0,getFlow);n.flowModel.fireTableDataChanged();n.showPage("capture");
+                // Default descending order places newest flow at view row 0, and toggle chip flips cleanly to ascending
+                int getFlowView=n.flowTable.convertRowIndexToView(0);
+                check(n.captureView.sortOrderChip.isSelected()&&getFlowView>0,"default network capture order puts newest flow at top (older fixture sorted below)");
+                n.captureView.sortOrderChip.doClick();
+                check(!n.captureView.sortOrderChip.isSelected()&&n.flowTable.convertRowIndexToView(0)==0,"toggling sort chip switches cleanly to chronological ascending order");
+                n.captureView.sortOrderChip.doClick();
+                check(n.captureView.sortOrderChip.isSelected(),"toggling sort chip again restores newest-first descending order");
+                getFlowView=n.flowTable.convertRowIndexToView(0);
+                n.flowTable.setRowSelectionInterval(getFlowView,getFlowView);
+                n.replay();
+                check(n.page.equals("api"),"replay switches to API page");
+                check(n.url.getText().equals("https://api.example.test/drama/v5/detail"),"replay splits base URL cleanly");
+                check(n.requestName.getText().equals("/drama/v5/detail"),"replay names request from URL path");
+                check(n.params.getText().contains("drama_id=msK4LV")&&n.params.getText().contains("lang=zh"),"replay populates editable query parameters");
+                check(n.headers.getText().contains("X-Token: tok-123")&&!n.headers.getText().contains(":authority")&&!n.headers.getText().contains("Content-Length"),"replay retains real headers and strips pseudo/hop-by-hop headers");
+                check(n.api.requestTabs.getSelectedIndex()==1,"GET replay with query params auto-selects 查询参数 tab instead of empty body");
+                check(n.apiResponse.getText().contains("\"result_code\": 200")&&n.responseInfo.getText().contains("原抓包响应"),"replay carries over original captured response for reference");
+                check(n.draft(false).get("url").equals("https://api.example.test/drama/v5/detail"),"replayed draft parses cleanly without header errors");
+            });
         }
         check(NetworkWorkspace.ruleAddress("https://API.EXAMPLE.TEST:443/a?copy=1",false).equals("https://api.example.test/a"),"rule preview normalizes authority and ignores query like the actual proxy");
         Map<String,Object> parsed=wait(n.bridge.call("importCurl",WorkspaceState.map("text","curl -X POST 'https://example.test/a' -H 'Content-Type: application/json' --data-raw '{\"x\":1}'")));check(parsed.get("method").equals("POST"),"cURL parsed by backend without shell");

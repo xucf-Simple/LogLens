@@ -7,8 +7,8 @@ public final class MacLauncher {
     private static FileChannel channel;private static FileLock lock;
     public static void main(String[] args)throws Exception{
         Path folder=Platform.defaultDataRoot();Files.createDirectories(folder);channel=FileChannel.open(folder.resolve(".instance.lock"),StandardOpenOption.CREATE,StandardOpenOption.WRITE);lock=channel.tryLock();
-        if(lock==null){channel.close();JOptionPane.showMessageDialog(null,"日志镜已经打开。","日志镜 · LogLens",JOptionPane.INFORMATION_MESSAGE);return;}
-        Runtime.getRuntime().addShutdownHook(new Thread(()->{try{lock.release();channel.close();}catch(Exception ignored){}},"loglens-mac-lock"));installQuitHandler();Desktop.main(args);
+        if(lock==null){channel.close();if(ExternalOpen.forwardToRunningInstance(args))return;JOptionPane.showMessageDialog(null,"日志镜已经打开。","日志镜 · LogLens",JOptionPane.INFORMATION_MESSAGE);return;}
+        Runtime.getRuntime().addShutdownHook(new Thread(()->{ExternalOpen.shutdown();try{lock.release();channel.close();}catch(Exception ignored){}},"loglens-mac-lock"));installQuitHandler();ExternalOpen.installPlatformHandlers();Desktop.main(args);
     }
     static void installQuitHandler(){try{
         Class<?> type=Class.forName("java.awt.desktop.QuitHandler");Object handler=java.lang.reflect.Proxy.newProxyInstance(type.getClassLoader(),new Class<?>[]{type},(proxy,method,args)->{

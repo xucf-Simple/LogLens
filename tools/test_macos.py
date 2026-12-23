@@ -3,9 +3,16 @@
 The native Mac executables are not invoked on Windows.
 """
 from pathlib import Path
-import concurrent.futures,json,os,subprocess
+import concurrent.futures,json,os,shutil,subprocess
 ROOT=Path(__file__).resolve().parent.parent
-JDK=Path(os.environ.get('LOGLENS_JDK','D:/AndroidStudio/jbr'))
+def detect_jdk():
+    for candidate in [os.environ.get('LOGLENS_JDK'), 'D:/AndroidStudio/jbr', os.environ.get('JAVA_HOME')]:
+        if candidate and (Path(candidate)/'bin/javac.exe').is_file():
+            return Path(candidate)
+    found=shutil.which('javac')
+    if found:return Path(found).resolve().parent.parent
+    return Path('D:/AndroidStudio/jbr')
+JDK=detect_jdk()
 RES=ROOT/'build/macos-arm64/LogLens.app/Contents/Resources'
 OUT=ROOT/'build/macos-validation'
 CLASSES=ROOT/'build/macos-tests'

@@ -76,6 +76,20 @@ def display_body(data,headers):
     except Exception:pass
     return '[二进制或压缩内容，预览 Base64]\n'+base64.b64encode(raw[:4096]).decode()
 
+def _restrict_private_file(path):
+    try:
+        if os.name=='nt':
+            import getpass,subprocess
+            user=os.environ.get('USERNAME') or getpass.getuser()
+            if user:
+                subprocess.run(['icacls',str(path),'/inheritance:r','/grant:r',f'{user}:(R,W)'],
+                    stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,timeout=5,
+                    creationflags=getattr(subprocess,'CREATE_NO_WINDOW',0))
+        else:
+            os.chmod(path,0o600)
+    except Exception:
+        pass
+
 class CertificateAuthority:
     def __init__(self,folder):
         self.folder=pathlib.Path(folder);self.folder.mkdir(parents=True,exist_ok=True)
@@ -90,8 +104,7 @@ class CertificateAuthority:
             self.cert=(x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(self.key.public_key()).serial_number(x509.random_serial_number()).not_valid_before(now-datetime.timedelta(days=1)).not_valid_after(now+datetime.timedelta(days=3650)).add_extension(x509.BasicConstraints(ca=True,path_length=0),critical=True).add_extension(x509.KeyUsage(digital_signature=True,key_encipherment=False,content_commitment=False,data_encipherment=False,key_agreement=False,key_cert_sign=True,crl_sign=True,encipher_only=None,decipher_only=None),critical=True).sign(self.key,hashes.SHA256()))
             key_path.write_bytes(self.key.private_bytes(serialization.Encoding.PEM,serialization.PrivateFormat.PKCS8,serialization.NoEncryption()))
             self.cert_path.write_bytes(self.cert.public_bytes(serialization.Encoding.PEM))
-            try:os.chmod(key_path,0o600)
-            except OSError:pass
+            _restrict_private_file(key_path)
         self.contexts={};self.context_lock=threading.RLock()
     def context(self,host):
         # Parallel first requests must not overwrite/remove the same temporary PEM.
@@ -116,11 +129,14 @@ class CertificateAuthority:
             .sign(self.key,hashes.SHA256()))
         name=hashlib.sha256(host.encode()).hexdigest();leaf=self.folder/(name+'.pem')
         leaf.write_bytes(cert.public_bytes(serialization.Encoding.PEM)+key.private_bytes(serialization.Encoding.PEM,serialization.PrivateFormat.PKCS8,serialization.NoEncryption()))
-        try:os.chmod(leaf,0o600)
-        except OSError:pass
-        context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);context.minimum_version=ssl.TLSVersion.TLSv1_2;context.set_alpn_protocols(['h2','http/1.1']);context.load_cert_chain(leaf)
-        # SSLContext retains the key; do not leave hundreds of leaf private keys on disk.
-        leaf.unlink(missing_ok=True)
+        try:
+            if os.name!='nt':
+                try:os.chmod(leaf,0o600)
+                except OSError:pass
+            context=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER);context.minimum_version=ssl.TLSVersion.TLSv1_2;context.set_alpn_protocols(['h2','http/1.1']);context.load_cert_chain(leaf)
+        finally:
+            # SSLContext retains the key; do not leave hundreds of leaf private keys on disk.
+            leaf.unlink(missing_ok=True)
         if len(self.contexts)>=128:self.contexts.pop(next(iter(self.contexts)))
         self.contexts[host]=context;return context
     def fingerprint(self):return self.cert.fingerprint(hashes.SHA256()).hex()

@@ -36,9 +36,9 @@ final class NetworkWorkspace extends JPanel {
     NetworkWorkspace(Desktop owner,TranslationService translationService,TranslationSettings translationSettings){
         super(null);this.owner=owner;diagnostics=new ProxyDiagnostics(this);qr=new QrGenerator(owner);deepLink=new DeepLinkWorkspace(this);jsonEditor=new JsonWorkspace(owner);translation=translationService==null?new TranslationWorkspace(owner):new TranslationWorkspace(owner,translationService,translationSettings,false);bridge=new NetworkBridge(owner);lab=new LabWorkspace(this);bridge.events=event->{if("proxyDiagnostic".equals(event.get("event")))diagnostics.receive(event);else lab.receive(event);};bridge.flow=flow->{if(!incoming.offer(flow)){incoming.poll();incoming.offer(flow);droppedFlows.incrementAndGet();}};setBackground(Desktop.BG);
         sidebar.setBackground(Desktop.PANEL);sidebar.setLayout(new BoxLayout(sidebar,BoxLayout.Y_AXIS));sidebar.setBorder(BorderFactory.createEmptyBorder(24,14,18,14));JLabel brand=new JLabel("日志镜 · LogLens");brand.setFont(brand.getFont().deriveFont(Font.BOLD,18f));sidebar.add(brand);sidebar.add(Box.createVerticalStrut(24));side("＋ 新建接口请求","api",()->{api.newDraft();showPage("api");});section("网络调试");side("网络会话","capture",()->showPage("capture"));section("接口集合");side("接口请求","api",()->showPage("api"));collectionList.setOpaque(false);collectionList.setBackground(Desktop.PANEL);collectionList.setFixedCellHeight(32);collectionList.addListSelectionListener(e->{if(!e.getValueIsAdjusting()&&collectionList.getSelectedIndex()>=0){openCollectionRequest(collections.get(collectionList.getSelectedIndex()),owner.frame);}});JScrollPane cs=new JScrollPane(collectionList);cs.setBorder(null);cs.setOpaque(false);cs.getViewport().setOpaque(false);sidebar.add(cs);sidebar.add(Box.createVerticalGlue());JLabel note=new JLabel("配置本机保存 · 凭据不自动保存");note.setForeground(Desktop.MUTED);note.setFont(note.getFont().deriveFont(11f));sidebar.add(note);
-        main.setBackground(Desktop.BG);JPanel heading=new JPanel(new BorderLayout(12,0));heading.setOpaque(false);heading.setBorder(BorderFactory.createEmptyBorder(17,24,11,24));title.setFont(title.getFont().deriveFont(Font.BOLD,20f));JPanel caption=new JPanel();caption.setLayout(new BoxLayout(caption,BoxLayout.Y_AXIS));caption.setOpaque(false);breadcrumb.setForeground(Desktop.MUTED);breadcrumb.setFont(breadcrumb.getFont().deriveFont(12f));breadcrumb.setBorder(BorderFactory.createEmptyBorder(0,0,6,0));caption.add(breadcrumb);caption.add(title);heading.add(caption);JPanel actions=headerActions;actions.add(analyticsHelp);actions.add(labTools);actions.add(button("实时日志",()->owner.workspace.showLogs()));heading.add(actions,BorderLayout.EAST);main.add(heading,BorderLayout.NORTH);
+        main.setBackground(Desktop.BG);JPanel heading=new JPanel(new BorderLayout(12,0));heading.setOpaque(false);heading.setBorder(BorderFactory.createEmptyBorder(17,24,11,24));title.setFont(title.getFont().deriveFont(Font.BOLD,20f));JPanel caption=new JPanel();caption.setLayout(new BoxLayout(caption,BoxLayout.Y_AXIS));caption.setOpaque(false);breadcrumb.setForeground(Desktop.MUTED);breadcrumb.setFont(breadcrumb.getFont().deriveFont(12f));breadcrumb.setBorder(BorderFactory.createEmptyBorder(0,0,6,0));caption.add(breadcrumb);caption.add(title);heading.add(caption);heading.add(headerActions,BorderLayout.EAST);main.add(heading,BorderLayout.NORTH);
         pages.setBackground(Desktop.BG);pages.setBorder(BorderFactory.createEmptyBorder(0,24,12,24));pages.add(networkPage(),"network");pages.add(rulePage(local,localList),"local");pages.add(rulePage(remote,remoteList),"remote");pages.add(apiPage(),"api");pages.add(qr,"qrcode");pages.add(deepLink,"deeplink");pages.add(jsonEditor,"jsoneditor");pages.add(translation,"translate");lab.install(pages);groupNetworkPages();
-        for(javax.swing.text.JTextComponent field:Arrays.asList(flowMeta,requestText,responseText,api.responseEditor.text)){
+        for(javax.swing.text.JTextComponent field:Arrays.asList(flowMeta,requestText,responseText,captureView.requestJsonEditor.text,captureView.responseJsonEditor.text,api.responseEditor.text)){
             JPopupMenu selection=field.getComponentPopupMenu();
             if(selection==null){selection=new JPopupMenu();Desktop.item(selection,"复制",field::copy);field.setComponentPopupMenu(selection);}
             selection.add(TestQuickTools.selectionMenu(field,owner.workspace,false));
@@ -63,7 +63,7 @@ final class NetworkWorkspace extends JPanel {
         javax.swing.text.NumberFormatter formatter=new javax.swing.text.NumberFormatter(editor.getFormat()){public Object stringToValue(String text)throws java.text.ParseException{Object value=super.stringToValue(text);try{return bandwidthValue(value);}catch(IllegalArgumentException error){throw new java.text.ParseException(error.getMessage(),0);}}};formatter.setValueClass(Number.class);editor.getTextField().setFormatterFactory(new javax.swing.text.DefaultFormatterFactory(formatter));spinner.setEditor(editor);spinner.setToolTipText("单位 kbps；支持两位小数，0 表示不限速");return spinner;
     }
     static void setBandwidth(JSpinner spinner,Object value){if(value instanceof Number)try{spinner.setValue(value);}catch(IllegalArgumentException ignored){}}
-    static JTextArea area(boolean edit){JTextArea a=new JTextArea();a.setEditable(edit);a.setLineWrap(true);a.setWrapStyleWord(false);a.setFont(new Font(Font.MONOSPACED,0,13));a.setMargin(new Insets(10,10,10,10));a.setBackground(new Color(251,252,254));return a;}
+    static JTextArea area(boolean edit){JTextArea a=new JTextArea();a.setEditable(edit);a.setLineWrap(true);a.setWrapStyleWord(false);a.setFont(new Font(Font.MONOSPACED,0,13));a.setMargin(new Insets(10,10,10,10));a.setBackground(AppTheme.current().dark?Desktop.BG:new Color(251,252,254));a.setForeground(Desktop.TEXT);return a;}
     static JButton button(String text,Runnable action){JButton b=new JButton(text);b.setFont(b.getFont().deriveFont(13f));b.setMargin(new Insets(6,10,6,10));b.addActionListener(e->action.run());return b;}
     static final class WrapLayout extends FlowLayout {WrapLayout(){super(FlowLayout.LEFT,8,5);}public Dimension preferredLayoutSize(Container target){synchronized(target.getTreeLock()){int available=target.getWidth();Container ancestor=target;while(available<=0&&ancestor.getParent()!=null){ancestor=ancestor.getParent();available=ancestor.getWidth();}if(available<=0)available=800;Insets in=target.getInsets();available=Math.max(100,available-in.left-in.right-16);int x=0,rowHeight=0,height=10,maxWidth=0;for(Component c:target.getComponents())if(c.isVisible()){Dimension d=c.getPreferredSize();if(x>0&&x+d.width>available){maxWidth=Math.max(maxWidth,x);height+=rowHeight+5;x=0;rowHeight=0;}x+=d.width+8;rowHeight=Math.max(rowHeight,d.height);}return new Dimension(Math.max(maxWidth,x)+in.left+in.right,height+rowHeight+in.top+in.bottom);}}}
     static JPanel row(Component... children){JPanel p=new JPanel(new WrapLayout());p.setOpaque(false);for(Component c:children)p.add(c);return p;}
@@ -98,6 +98,34 @@ final class NetworkWorkspace extends JPanel {
     }
     TerminalWorkspace terminal;
     TestQuickTools testTools;
+    TestChecklistWorkspace checklistPage;
+    RichNotesWorkspace notesPage;
+    SettingsWorkspace settingsPage;
+    WebViewInspectorWorkspace webviewPage;
+    XmindWorkspace xmindPage;
+    private final Map<Component, Integer> pageThemeStamp = new IdentityHashMap<>();
+    RichNotesWorkspace ensureNotesPage(){
+        if(notesPage==null){
+            notesPage=new RichNotesWorkspace(this);
+            pages.add(notesPage,"notes");
+        }
+        return notesPage;
+    }
+    TestChecklistWorkspace ensureChecklistPage(){
+        if(checklistPage==null){
+            checklistPage=new TestChecklistWorkspace(this);
+            pages.add(checklistPage,"checklist");
+        }
+        return checklistPage;
+    }
+    XmindWorkspace ensureXmindPage(){
+        if(xmindPage==null){
+            xmindPage=new XmindWorkspace(this);
+            pages.add(xmindPage,"xmind");
+        }
+        return xmindPage;
+    }
+
     void showPage(String name){
         if("terminal".equals(name)&&terminal==null){
             terminal=new TerminalWorkspace(owner);
@@ -107,20 +135,53 @@ final class NetworkWorkspace extends JPanel {
             testTools=new TestQuickTools(this);
             pages.add(testTools,"testtools");
         }
+        if("checklist".equals(name)&&checklistPage==null){
+            checklistPage=new TestChecklistWorkspace(this);
+            pages.add(checklistPage,"checklist");
+        }
+        if("notes".equals(name)&&notesPage==null){
+            notesPage=new RichNotesWorkspace(this);
+            pages.add(notesPage,"notes");
+        }
+        if("settings".equals(name)&&settingsPage==null){
+            settingsPage=new SettingsWorkspace(owner);
+            pages.add(settingsPage,"settings");
+        }
+        if("webview".equals(name)&&webviewPage==null){
+            webviewPage=new WebViewInspectorWorkspace(this);
+            pages.add(webviewPage,"webview");
+        }
+        if("xmind".equals(name)&&xmindPage==null){
+            xmindPage=new XmindWorkspace(this);
+            pages.add(xmindPage,"xmind");
+        }
+        if(!"webview".equals(name)&&webviewPage!=null){
+            webviewPage.onPageHidden();
+        }
+        if(!"notes".equals(name)&&notesPage!=null){
+            notesPage.onPageHidden();
+        }
+        if(!"xmind".equals(name)&&xmindPage!=null){
+            xmindPage.onPageHidden();
+        }
+        if(!"settings".equals(name)&&settingsPage!=null&&settingsPage.onboardingPanel.firstLaunchMode){
+            settingsPage.onboardingPanel.markOnboardingSeen();
+        }
         boolean enteringJson=name.equals("jsoneditor")&&!name.equals(page);
         page=name;int networkIndex=networkPageIndex(name);
         if(networkIndex>=0&&networkTabs.getSelectedIndex()!=networkIndex){selectingNetworkTab=true;try{networkTabs.setSelectedIndex(networkIndex);}finally{selectingNetworkTab=false;}}
 
         ((CardLayout)pages.getLayout()).show(pages,networkIndex>=0?"network":name);
-        status.setVisible(!name.equals("qrcode")&&!name.equals("deeplink")&&!name.equals("jsoneditor")&&!name.equals("translate")&&!name.equals("terminal")&&!name.equals("testtools"));if(name.equals("deeplink"))deepLink.refreshDevices();if(name.equals("qrcode"))qr.refreshDevices();
-        title.setText(networkIndex>=0?"网络会话":name.equals("testtools")?"测试快捷工具":name.equals("terminal")?"终端":name.equals("translate")?"谷歌翻译":name.equals("jsoneditor")?"JSON 编辑器":name.equals("deeplink")?"Deep Link 调试":name.equals("qrcode")?"二维码生成":name.equals("api")?"接口工作台":name.equals("local")?"本地映射":name.equals("remote")?"远程映射":lab.title(name));
-        nav.forEach((key,b)->{b.setBackground(key.equals(selectedTool())?new Color(233,240,253):Desktop.PANEL);b.setContentAreaFilled(key.equals(selectedTool()));});
-        boolean json=name.equals("jsoneditor"),apiPage=name.equals("api");
-        breadcrumb.setVisible(!json&&!apiPage);
+        status.setVisible(!name.equals("qrcode")&&!name.equals("deeplink")&&!name.equals("jsoneditor")&&!name.equals("translate")&&!name.equals("terminal")&&!name.equals("testtools")&&!name.equals("checklist")&&!name.equals("notes")&&!name.equals("settings")&&!name.equals("webview")&&!name.equals("xmind"));if(name.equals("deeplink"))deepLink.refreshDevices();if(name.equals("qrcode"))qr.refreshDevices();
+        title.setText(networkIndex>=0?"网络会话":name.equals("settings")?"设置":name.equals("xmind")?"Xmind 工具箱":name.equals("webview")?"WebView 调试":name.equals("checklist")?"测试清单":name.equals("notes")?"随手笔记":name.equals("testtools")?"测试快捷工具":name.equals("terminal")?"终端":name.equals("translate")?"翻译工具":name.equals("jsoneditor")?"JSON 编辑器":name.equals("deeplink")?"Deep Link 调试":name.equals("qrcode")?"二维码生成":name.equals("api")?"接口工作台":name.equals("local")?"本地映射":name.equals("remote")?"远程映射":lab.title(name));
+        breadcrumb.setText(name.equals("settings")?"工作区 / 系统设置":"工作区 / 调试工具");
+        nav.forEach((key,b)->{b.setBackground(key.equals(selectedTool())?AppTheme.current().rowHighlight:Desktop.PANEL);b.setContentAreaFilled(key.equals(selectedTool()));});
+        boolean json=name.equals("jsoneditor"),apiPage=name.equals("api"),xmind=name.equals("xmind"),xmindFull=xmind&&xmindPage!=null&&xmindPage.fullscreen,wvInspect=name.equals("webview")&&webviewPage!=null&&webviewPage.isInspectingTab();
+        breadcrumb.setVisible(!json&&!apiPage&&!xmind&&!wvInspect);
         JPanel heading=(JPanel)((BorderLayout)main.getLayout()).getLayoutComponent(BorderLayout.NORTH);
-        heading.setVisible(!apiPage);
-        heading.setBorder(BorderFactory.createEmptyBorder(json?9:17,24,json?6:11,24));
-        pages.setBorder(BorderFactory.createEmptyBorder(apiPage?10:0,24,12,24));
+        heading.setVisible(!apiPage&&!wvInspect&&!json&&!xmind);
+        heading.setBorder(BorderFactory.createEmptyBorder(17,24,11,24));
+        pages.setBorder(BorderFactory.createEmptyBorder(xmindFull?0:(wvInspect?4:((json||xmind)?4:(apiPage?10:0))),xmindFull?0:(wvInspect?10:((json||xmind)?10:(apiPage?14:24))),xmindFull?0:(wvInspect?6:((json||xmind)?6:12)),xmindFull?0:(wvInspect?10:((json||xmind)?10:(apiPage?16:24)))));
         if(owner.workspace!=null){
             if(enteringJson&&owner.workspace.network==this&&isVisible())owner.workspace.prepareJsonWorkspace();
             if(owner.workspace.network==this)owner.workspace.syncSidebar();
@@ -129,7 +190,87 @@ final class NetworkWorkspace extends JPanel {
             owner.workspace.repaint();
         }
         if("terminal".equals(name))terminal.entered();
+        if("settings".equals(name))settingsPage.refresh();
+        if("webview".equals(name))webviewPage.onPageShown();
+        if("notes".equals(name))notesPage.onPageShown();
+        if("xmind".equals(name))xmindPage.onPageShown();
+        Component activeCard=visiblePageComponent();
+        if(activeCard!=null&&pageThemeStamp.getOrDefault(activeCard,-1)!=AppTheme.themeGeneration){
+            syncPageTheme(activeCard,AppTheme.current(),true);
+        }
         lab.opened(name);revalidate();repaint();
+    }
+    void refreshWebViewChrome(){
+        if(!"webview".equals(page))return;
+        boolean wvInspect=webviewPage!=null&&webviewPage.isInspectingTab();
+        breadcrumb.setVisible(!wvInspect);
+        JPanel heading=(JPanel)((BorderLayout)main.getLayout()).getLayoutComponent(BorderLayout.NORTH);
+        if(heading!=null)heading.setVisible(!wvInspect);
+        pages.setBorder(BorderFactory.createEmptyBorder(wvInspect?4:0,wvInspect?10:24,wvInspect?6:12,wvInspect?10:24));
+        main.revalidate();main.repaint();
+    }
+    void refreshXmindChrome(){
+        if(!"xmind".equals(page))return;
+        boolean full=xmindPage!=null&&xmindPage.fullscreen;
+        pages.setBorder(BorderFactory.createEmptyBorder(full?0:4,full?0:10,full?0:6,full?0:10));
+        if(owner.workspace!=null){
+            owner.workspace.revalidate();
+            owner.workspace.doLayout();
+            owner.workspace.repaint();
+        }
+        main.revalidate();main.repaint();
+    }
+    Component visiblePageComponent(){
+        for(Component c:pages.getComponents())if(c.isVisible())return c;
+        return null;
+    }
+    void updateVisibleUI(){
+        JPanel heading=(JPanel)((BorderLayout)main.getLayout()).getLayoutComponent(BorderLayout.NORTH);
+        if(heading!=null)AppTheme.updateSubtreeUI(heading);
+        AppTheme.updateSubtreeUI(status);
+        Component activeCard=visiblePageComponent();
+        if(activeCard!=null)AppTheme.updateSubtreeUI(activeCard);
+    }
+    void syncPageTheme(Component comp,AppTheme.Spec spec,boolean updateUi){
+        if(comp==null)return;
+        if(updateUi)AppTheme.updateSubtreeUI(comp);
+        if(comp==settingsPage)settingsPage.applyTheme();
+        else if(comp==checklistPage)checklistPage.applyTheme();
+        else if(comp==notesPage)notesPage.applyTheme();
+        else if(comp==jsonEditor)jsonEditor.applyTheme();
+        else if(comp==terminal)terminal.applyTheme();
+        else if(comp==webviewPage)webviewPage.applyTheme();
+        else if(comp==xmindPage)xmindPage.applyTheme();
+        else if("tool-page-network".equals(comp.getName())&&captureView!=null)captureView.applyTheme();
+        AppTheme.rethemeTree(comp,spec);
+        pageThemeStamp.put(comp,AppTheme.themeGeneration);
+    }
+    void applyTheme(){applyTheme(true);}
+    void applyTheme(boolean includeHidden){
+        AppTheme.Spec spec=AppTheme.current();
+        setBackground(Desktop.BG);
+        sidebar.setBackground(Desktop.PANEL);
+        collectionList.setBackground(Desktop.PANEL);
+        main.setBackground(Desktop.BG);
+        pages.setBackground(Desktop.BG);
+        title.setForeground(Desktop.TEXT);
+        breadcrumb.setForeground(Desktop.MUTED);
+        status.setBackground(Desktop.PANEL);
+        status.setForeground(Desktop.MUTED);
+        nav.forEach((key,b)->{b.setBackground(key.equals(selectedTool())?spec.rowHighlight:Desktop.PANEL);b.setContentAreaFilled(key.equals(selectedTool()));});
+        Component visible=visiblePageComponent();
+        if(visible!=null){
+            syncPageTheme(visible,spec,false);
+        }
+        if(includeHidden){
+            for(Component comp:pages.getComponents()){
+                if(comp!=visible&&pageThemeStamp.getOrDefault(comp,-1)!=AppTheme.themeGeneration){
+                    syncPageTheme(comp,spec,!owner.qa);
+                }
+            }
+        }
+        revalidate();
+        repaint();
     }
     public void doLayout(){int sw=getParent() instanceof LightWorkspace?0:getWidth()>=1000?248:0;sidebar.setVisible(sw>0);sidebar.setBounds(0,0,sw,getHeight());main.setBounds(sw,0,Math.max(0,getWidth()-sw),getHeight());}
     void message(String value){status.setText(value);status.setToolTipText(value);}
@@ -166,7 +307,16 @@ final class NetworkWorkspace extends JPanel {
         }if(data.get("collections") instanceof List)for(Object c1:(List<?>)data.get("collections"))if(c1 instanceof Map)collections.add((Map<String,Object>)c1);if(data.get("draftCollectionName") instanceof String)loadedCollection=findCollection(draftProject,(String)data.get("draftCollectionName"));if(data.get("history") instanceof List)for(Object h:(List<?>)data.get("history"))if(h instanceof Map)history.add((Map<String,Object>)h);setNumber(port,data.get("port"));allowed.setText(Objects.toString(data.get("allowed"),""));decrypt.setSelected(!Boolean.FALSE.equals(data.get("tls")));api.restoreUi(data.get("apiUi"));api.markClean();}catch(Exception e){message("部分网络配置未恢复："+e.getMessage());}}
     static void setNumber(JSpinner spinner,Object n){if(n instanceof Number)try{spinner.setValue(((Number)n).intValue());}catch(Exception ignored){}}
     JPanel capturePage(){captureView=new NetworkCaptureView(this);return captureView;}
-    final class FlowModel extends AbstractTableModel {final String[] names={"时间","方法","地址","状态","耗时","命中规则","客户端"};public int getRowCount(){return flows.size();}public int getColumnCount(){return names.length;}public String getColumnName(int c){return names[c];}public Object getValueAt(int r,int c){Map<String,Object> f=flows.get(r);return c==0?new SimpleDateFormat("HH:mm:ss.SSS").format(new Date((long)(num(f.get("time"))*1000))):c==1?f.get("method"):c==2?f.get("url"):c==3?f.get("status"):c==4?f.get("elapsedMs")+" ms":c==5?f.get("rule"):f.get("client");}}
+    static final class TimeCell implements Comparable<TimeCell> {
+        final double time;final int index;final String text;
+        TimeCell(double time,int index,String text){this.time=time;this.index=index;this.text=text;}
+        @Override public int compareTo(TimeCell o){
+            int c=Double.compare(time,o.time);
+            return c!=0?c:Integer.compare(index,o.index);
+        }
+        @Override public String toString(){return text;}
+    }
+    final class FlowModel extends AbstractTableModel {final String[] names={"时间","方法","地址","状态","耗时","命中规则","客户端"};public int getRowCount(){return flows.size();}public int getColumnCount(){return names.length;}public String getColumnName(int c){return names[c];}public Object getValueAt(int r,int c){Map<String,Object> f=flows.get(r);if(c==0){double t=num(f.get("time"));return new TimeCell(t,r,new SimpleDateFormat("HH:mm:ss.SSS").format(new Date((long)(t*1000))));}return c==1?f.get("method"):c==2?f.get("url"):c==3?f.get("status"):c==4?f.get("elapsedMs")+" ms":c==5?f.get("rule"):f.get("client");}}
     static double num(Object x){return x instanceof Number?((Number)x).doubleValue():0;}
     void flushFlows(){
         diagnostics.flush();
@@ -193,6 +343,7 @@ final class NetworkWorkspace extends JPanel {
                 }
             }
             updateCaptureStatus();
+            captureView.refreshDomains();
         }
         lab.flush();
     }
@@ -208,7 +359,7 @@ final class NetworkWorkspace extends JPanel {
     void updateCaptureStatus(){captureConnection.setText((Boolean.TRUE.equals(proxyStatus.get("running"))?"代理采集中":"代理已停止")+" · 缓存 "+flows.size()+" 条 · 正文预览最多 64KiB"+(droppedFlows.get()>0?" · 界面繁忙，已跳过 "+droppedFlows.get()+" 条旧记录":""));}
     void clearFlows(){
         incoming.clear();flows.clear();flowWeight=0;droppedFlows.set(0);
-        flowModel.fireTableDataChanged();flowTable.clearSelection();selectFlow();updateCaptureStatus();
+        flowModel.fireTableDataChanged();flowTable.clearSelection();captureView.refreshDomains();selectFlow();updateCaptureStatus();
     }
     Map<String,Object> selectedFlow(){
         int row=flowTable.getSelectedRow();
@@ -234,6 +385,7 @@ final class NetworkWorkspace extends JPanel {
         requestText.setText(pretty(Objects.toString(f.get("requestBody"),"")));
         responseText.setText(pretty(Objects.toString(f.get("responseBody"),"")));
         for(JTextArea text:Arrays.asList(flowMeta,requestText,responseText))text.setCaretPosition(0);
+        captureView.refreshBodyEditors();
         String id=Objects.toString(f.get("requestId"),"");
         StringBuilder logs=new StringBuilder();
         if(!id.isEmpty())for(Desktop.Session session:owner.sessions)
@@ -246,7 +398,128 @@ final class NetworkWorkspace extends JPanel {
         String text=Objects.toString(flow.get(key),"");
         return text.isEmpty()?"—":text;
     }
-    void replay(){Map<String,Object> f=selectedFlow();if(f==null)return;Map<String,Object> req=WorkspaceState.map("url",f.get("url"),"method",f.get("method"),"headers",f.get("requestHeaders"),"body",f.get("requestBody"),"variables",Collections.emptyMap());if(!api.openDraft(req))return;message("已复制为请求草稿；正文可能仅有预览，核对后再发送。未自动重发。");}
+    static List<Object> replayHeaders(Object raw){
+        List<Object> out=new ArrayList<>();
+        Set<String> skip=new HashSet<>(Arrays.asList("host","content-length","transfer-encoding","connection","keep-alive","proxy-connection","te","upgrade","accept-encoding"));
+        if(raw instanceof List){
+            for(Object p:(List<?>)raw){
+                if(p instanceof List&&((List<?>)p).size()==2){
+                    String k=Objects.toString(((List<?>)p).get(0),"").trim();
+                    String v=Objects.toString(((List<?>)p).get(1),"");
+                    if(k.isEmpty()||k.startsWith(":")||skip.contains(k.toLowerCase(Locale.ROOT)))continue;
+                    out.add(Arrays.asList(k,v));
+                }
+            }
+        }
+        return out;
+    }
+    static String decodeQueryPart(String part){
+        try{return URLDecoder.decode(part,StandardCharsets.UTF_8.name());}
+        catch(Exception ignored){return part;}
+    }
+    static Map<String,Object> buildReplayDraft(Map<String,Object> f){
+        String rawUrl=Objects.toString(f.get("url"),"");
+        String baseUrl=rawUrl;
+        List<Object> queryPairs=new ArrayList<>();
+        int qAt=rawUrl.indexOf('?');
+        if(qAt>=0){
+            int hashAt=rawUrl.indexOf('#',qAt);
+            String queryStr=hashAt>=0?rawUrl.substring(qAt+1,hashAt):rawUrl.substring(qAt+1);
+            String fragment=hashAt>=0?rawUrl.substring(hashAt):"";
+            baseUrl=rawUrl.substring(0,qAt)+fragment;
+            if(!queryStr.isEmpty()){
+                for(String seg:queryStr.split("&")){
+                    if(seg.isEmpty())continue;
+                    int eq=seg.indexOf('=');
+                    String k=eq>=0?decodeQueryPart(seg.substring(0,eq)):decodeQueryPart(seg);
+                    String v=eq>=0?decodeQueryPart(seg.substring(eq+1)):"";
+                    if(!k.isEmpty())queryPairs.add(Arrays.asList(k,v));
+                }
+            }
+        }
+        String name="抓包重发请求";
+        try{
+            URI uri=new URI(baseUrl);
+            String path=uri.getPath();
+            if(path!=null&&!path.isEmpty()&&!path.equals("/"))name=path;
+            else if(uri.getHost()!=null&&!uri.getHost().isEmpty())name=uri.getHost();
+        }catch(Exception ignored){}
+        List<Object> cleanHeaders=replayHeaders(f.get("requestHeaders"));
+        String bodyText=Objects.toString(f.get("requestBody"),"");
+        String bodyKindVal="raw";
+        String lowerHeaders=headerText(cleanHeaders).toLowerCase(Locale.ROOT);
+        if(lowerHeaders.contains("application/x-www-form-urlencoded"))bodyKindVal="form";
+        else if(lowerHeaders.contains("multipart/form-data"))bodyKindVal="multipart";
+        Map<String,Object> req=WorkspaceState.map(
+            "name",name,
+            "url",baseUrl,
+            "method",Objects.toString(f.get("method"),"GET"),
+            "headers",cleanHeaders,
+            "queryPairs",queryPairs,
+            "body",bodyText,
+            "bodyKind",bodyKindVal,
+            "variables",Collections.emptyMap()
+        );
+        return req;
+    }
+    void replay(){
+        Map<String,Object> f=selectedFlow();if(f==null)return;
+        Map<String,Object> req=buildReplayDraft(f);
+        if(!api.openDraft(req))return;
+        // Carry over original captured response for immediate reference & first-replay diffing
+        String resBody=Objects.toString(f.get("responseBody"),"");
+        String resHeaders=headerText(f.get("responseHeaders"));
+        Object statusObj=f.get("status");
+        int statusCode=statusObj instanceof Number?((Number)statusObj).intValue():0;
+        if(!resBody.isEmpty()||!resHeaders.isEmpty()||statusCode>0){
+            ApiRequestTabs.Tab tab=api.openTabs.active;
+            String info="原抓包响应 · HTTP "+(statusCode>0?statusCode:"—")+" · "+Objects.toString(f.get("elapsedMs"),"0")+" ms（修改上方参数后点「发送」重发）";
+            String fullHeaders=resHeaders+(resHeaders.isEmpty()?"":"\n")+"实际 URL："+Objects.toString(f.get("url"),"");
+            tab.response=new ApiRequestTabs.Response(pretty(resBody),fullHeaders,info,"");
+            tab.latest=WorkspaceState.map("body",resBody,"status",statusCode,"elapsedMs",f.get("elapsedMs"),"partial",false);
+            api.openTabs.render(tab);
+        }
+        message("已带入原请求的地址、参数、请求头、正文与原抓包响应；修改后点击「发送」重发。");
+    }
+    void copyFlowCurl(){
+        Map<String,Object> f=selectedFlow();if(f==null)return;
+        String curl=CurlHarExport.fromFlow(f);
+        copy(curl);
+        owner.workspace.toolActivity.add("capture","复制为 cURL","完成");
+        message("已复制 cURL 命令到剪贴板");
+    }
+    void diagnoseFlow(){
+        Map<String,Object> f=selectedFlow();if(f==null)return;
+        String summary="请求："+Objects.toString(f.get("method"),"GET")+" "+Objects.toString(f.get("url"),"")
+            +"\n状态："+Objects.toString(f.get("status"),"—")+" · 耗时 "+Objects.toString(f.get("elapsedMs"),"—")+" ms"
+            +"\n错误："+Objects.toString(f.get("error"),"无")
+            +"\n\n请求头：\n"+headerText(f.get("requestHeaders"))
+            +"\n请求正文：\n"+Objects.toString(f.get("requestBody"),"")
+            +"\n\n响应头：\n"+headerText(f.get("responseHeaders"))
+            +"\n响应正文：\n"+Objects.toString(f.get("responseBody"),"");
+        LogAiPanel.showTextDiagnosis(captureView,owner,"AI 诊断网络请求","capture","AI 诊断接口",summary);
+    }
+    void exportHar(){
+        if(flows.isEmpty()){message("当前没有可导出的抓包记录。");return;}
+        JFileChooser c=new JFileChooser(StoragePaths.exports().toFile());
+        c.setSelectedFile(new File("LogLens-capture.har"));
+        if(c.showSaveDialog(owner.frame)!=JFileChooser.APPROVE_OPTION)return;
+        Path output=c.getSelectedFile().toPath();
+        if(!overwrite(output))return;
+        List<Map<String,Object>> snapshot=new ArrayList<>(flows);
+        owner.work.submit(()->{
+            try{
+                String har=CurlHarExport.toHar(snapshot);
+                Files.write(output,har.getBytes(StandardCharsets.UTF_8));
+                SwingUtilities.invokeLater(()->{
+                    owner.workspace.toolActivity.add("capture","导出 HAR","完成");
+                    message("已导出 HAR 1.2（已脱敏认证头与查询凭据）："+output);
+                });
+            }catch(Exception e){
+                SwingUtilities.invokeLater(()->message("导出 HAR 失败："+e.getMessage()));
+            }
+        });
+    }
     void fromFlow(RuleEditor editor){Map<String,Object> f=selectedFlow();if(f==null)return;editor.edit(-1);editor.pattern.setText(Objects.toString(f.get("url"),""));editor.method.setSelectedItem(Objects.toString(f.get("method"),"*"));showPage(editor.kind);}
     void exportFlows(){JFileChooser c=new JFileChooser(StoragePaths.exports().toFile());c.setSelectedFile(new File("LogLens-network.json"));if(c.showSaveDialog(owner.frame)!=JFileChooser.APPROVE_OPTION)return;List<Object> safe=new ArrayList<>();for(Map<String,Object> f:flows){Map<String,Object> v=new LinkedHashMap<>(f);v.put("requestHeaders",NetworkState.safeHeaders(f.get("requestHeaders")));v.put("responseHeaders",NetworkState.safeHeaders(f.get("responseHeaders")));v.put("requestBody","[默认不导出请求正文，避免泄漏凭据]");v.put("responseBody","[默认不导出响应正文，可在界面单独复制]");v.put("url",NetworkState.safeUrl(Objects.toString(f.get("url"),"")));v.put("target",NetworkState.safeUrl(Objects.toString(f.get("target"),"")));safe.add(v);}Path output=c.getSelectedFile().toPath();if(!overwrite(output))return;owner.work.submit(()->{try{Files.write(output,Json.write(WorkspaceState.map("format","LogLens Network 1","previewLimit",65536,"flows",safe)).getBytes(StandardCharsets.UTF_8));SwingUtilities.invokeLater(()->message("已导出网络会话（正文为有限预览）："+output));}catch(Exception e){SwingUtilities.invokeLater(()->message(e.getMessage()));}});}
 
@@ -384,8 +657,22 @@ final class NetworkWorkspace extends JPanel {
     void resetRequest(String project){
         loadDraft(emptyRequest());draftProject=knownProject(project);api.markClean();
     }
-    static boolean jsonDraft(Map<String,Object> data){if(data.get("editorJson") instanceof Boolean)return Boolean.TRUE.equals(data.get("editorJson"));String body=Objects.toString(data.get("body"),"").trim();return headerText(data.get("headers")).toLowerCase(Locale.ROOT).contains("application/json")||body.startsWith("{")||body.startsWith("[");}
-    void loadDraft(Map<String,Object> data){loadedCollection=null;draftProject="";requestName.setText(Objects.toString(data.get("name"),"导入请求"));url.setText(Objects.toString(data.get("url"),""));method.setSelectedItem(Objects.toString(data.get("method"),"GET"));headers.setText(headerText(data.get("headers")));params.setText(queryPairText(data.get("queryPairs")));body.setText(Objects.toString(data.get("body"),""));requestFile.setText(Objects.toString(data.get("file"),""));bodyKind.setSelectedIndex("multipart".equals(data.get("bodyKind"))?4:"file".equals(data.get("bodyKind"))?3:"form".equals(data.get("bodyKind"))?1:jsonDraft(data)?0:2);variables.setText("");clientKeyPassword.setText("");authUser.setText("");apiKeyName.setText("X-Api-Key");if(data.get("variables") instanceof Map){StringBuilder text=new StringBuilder();((Map<?,?>)data.get("variables")).forEach((k,v)->text.append(k).append('=').append(v).append('\n'));variables.setText(text.toString());}viaProxy.setSelected(Boolean.TRUE.equals(data.get("proxy")));redirect.setSelected(!Boolean.FALSE.equals(data.get("redirect")));customCA.setText(Objects.toString(data.get("ca"),""));clientCert.setText(Objects.toString(data.get("clientCertificate"),""));clientKey.setText(Objects.toString(data.get("clientKey"),""));credential.setText("");auth.setSelectedIndex(0);timeout.setValue(30);setNumber(timeout,data.get("timeout"));responseFile="";apiResponse.setText("");apiHeaders.setText("");responseInfo.setText("尚未发送请求");if(api!=null){api.updateBodyType();api.updateRoute();api.markClean();}}
+    static boolean jsonDraft(Map<String,Object> data){
+        if(data.get("editorJson") instanceof Boolean)return Boolean.TRUE.equals(data.get("editorJson"));
+        String body=Objects.toString(data.get("body"),"").trim();
+        if(headerText(data.get("headers")).toLowerCase(Locale.ROOT).contains("application/json"))return true;
+        if(body.startsWith("{")||body.startsWith("["))return true;
+        if(body.startsWith("//")||body.startsWith("/*")){
+            try{
+                String stripped=JsonComments.strip(body).text.trim();
+                return stripped.startsWith("{")||stripped.startsWith("[");
+            }catch(Exception ignored){
+                return body.contains("{")&&body.contains("\":");
+            }
+        }
+        return false;
+    }
+    void loadDraft(Map<String,Object> data){loadedCollection=null;draftProject="";requestName.setText(Objects.toString(data.get("name"),"导入请求"));url.setText(Objects.toString(data.get("url"),""));url.setCaretPosition(0);method.setSelectedItem(Objects.toString(data.get("method"),"GET"));headers.setText(headerText(data.get("headers")));headers.setCaretPosition(0);params.setText(queryPairText(data.get("queryPairs")));params.setCaretPosition(0);body.setText(Objects.toString(data.get("body"),""));requestFile.setText(Objects.toString(data.get("file"),""));bodyKind.setSelectedIndex("multipart".equals(data.get("bodyKind"))?4:"file".equals(data.get("bodyKind"))?3:"form".equals(data.get("bodyKind"))?1:jsonDraft(data)?0:2);variables.setText("");clientKeyPassword.setText("");authUser.setText("");apiKeyName.setText("X-Api-Key");if(data.get("variables") instanceof Map){StringBuilder text=new StringBuilder();((Map<?,?>)data.get("variables")).forEach((k,v)->text.append(k).append('=').append(v).append('\n'));variables.setText(text.toString());}viaProxy.setSelected(Boolean.TRUE.equals(data.get("proxy")));redirect.setSelected(!Boolean.FALSE.equals(data.get("redirect")));customCA.setText(Objects.toString(data.get("ca"),""));clientCert.setText(Objects.toString(data.get("clientCertificate"),""));clientKey.setText(Objects.toString(data.get("clientKey"),""));credential.setText("");auth.setSelectedIndex(0);timeout.setValue(30);setNumber(timeout,data.get("timeout"));responseFile="";apiResponse.setText("");apiHeaders.setText("");responseInfo.setText("尚未发送请求");if(api!=null){api.updateBodyType();api.updateRoute();api.markClean();}}
     String knownProject(String id){return collectionProjects.containsKey(id)?id:"";}
     String projectOf(Map<String,Object> item){return knownProject(Objects.toString(item.get("project"),""));}
     String createCollectionProject(String label){
@@ -564,5 +851,5 @@ final class NetworkWorkspace extends JPanel {
     static void copy(String value){Toolkit.getDefaultToolkit().getSystemClipboard().setContents(new StringSelection(value),null);}
     static String pretty(String text){try{Json.read(text);StringBuilder out=new StringBuilder();boolean quoted=false,escaped=false;int depth=0;for(char c:text.toCharArray()){if(quoted){out.append(c);if(c=='"'&&!escaped)quoted=false;escaped=c=='\\'&&!escaped;continue;}if(c=='"'){quoted=true;out.append(c);}else if(c=='{'||c=='['){out.append(c).append('\n');depth++;indent(out,depth);}else if(c=='}'||c==']'){out.append('\n');indent(out,--depth);out.append(c);}else if(c==','){out.append(c).append('\n');indent(out,depth);}else if(c==':')out.append(": ");else if(!Character.isWhitespace(c))out.append(c);}return out.toString();}catch(Exception ignored){return text;}}
     static void indent(StringBuilder out,int n){for(int i=0;i<n;i++)out.append("  ");}
-    void close(){if(testTools!=null)testTools.close();if(terminal!=null)terminal.close();diagnostics.close();qr.close();translation.close();save();flush.stop();bridge.close();}
+    void close(){if(captureView!=null)captureView.dispose();if(lab!=null)lab.dispose();if(testTools!=null)testTools.close();if(terminal!=null)terminal.close();if(notesPage!=null)notesPage.close();if(webviewPage!=null)webviewPage.disposeAll();if(xmindPage!=null)xmindPage.close();diagnostics.close();qr.close();translation.close();save();flush.stop();bridge.close();}
 }

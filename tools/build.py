@@ -4,7 +4,33 @@ import subprocess,os,shutil,zipfile,secrets,hashlib,json,sys
 sys.stdout.reconfigure(encoding='utf-8',errors='replace')
 ROOT=Path(__file__).resolve().parent.parent
 os.chdir(ROOT)
-JDK=Path(os.environ.get('LOGLENS_JDK','D:/AndroidStudio/jbr'))
+def detect_jdk():
+    for candidate in [os.environ.get('LOGLENS_JDK'), 'D:/AndroidStudio/jbr', os.environ.get('JAVA_HOME')]:
+        if candidate and (Path(candidate)/'bin/javac.exe').is_file():
+            return Path(candidate)
+    found=shutil.which('javac')
+    if found:return Path(found).resolve().parent.parent
+    return Path('D:/AndroidStudio/jbr')
+
+def detect_r8():
+    for candidate in [os.environ.get('LOGLENS_R8'), str(JDK.parent/'plugins/android/lib/r8.jar'), 'D:/AndroidStudio/plugins/android/lib/r8.jar']:
+        if candidate and Path(candidate).is_file():
+            return Path(candidate)
+    return Path(os.environ.get('LOGLENS_R8','D:/AndroidStudio/plugins/android/lib/r8.jar'))
+
+def detect_adb():
+    candidates=[os.environ.get('LOGLENS_ADB'),'D:/adb/platform-tools-latest-windows/platform-tools']
+    for env_key in ('ANDROID_HOME','ANDROID_SDK_ROOT'):
+        val=os.environ.get(env_key)
+        if val:candidates.append(str(Path(val)/'platform-tools'))
+    for candidate in candidates:
+        if candidate and (Path(candidate)/'adb.exe').is_file():
+            return Path(candidate)
+    found=shutil.which('adb')
+    if found:return Path(found).resolve().parent
+    return Path('D:/adb/platform-tools-latest-windows/platform-tools')
+
+JDK=detect_jdk()
 JAVA=JDK/'bin/java.exe';JAVAC=JDK/'bin/javac.exe';JAR=JDK/'bin/jar.exe'
 BUILD=ROOT/'build';TOOLS=ROOT/'tools';DIST=ROOT/'dist'
 def run(*args,env=None):
@@ -35,15 +61,31 @@ if hashlib.sha256(recording_encoder.read_bytes()).hexdigest()!=recording_receipt
 capture_receipt=json.loads((TOOLS/'scrcpy/DEPENDENCY.json').read_text('utf8'))
 for name,digest in capture_receipt['files'].items():
     if hashlib.sha256((TOOLS/'scrcpy'/name).read_bytes()).hexdigest()!=digest:raise SystemExit('Capture component checksum mismatch: '+name)
-from PIL import Image
+import math
+from PIL import Image, ImageDraw
+def _squircle_mask(size, power=4.6, inset=0.0):
+    ss=size*4; mask=Image.new('L',(ss,ss),0); half=ss/2.0; r=half-inset*4.0
+    pts=[(half+r*math.copysign(abs(math.cos(2.0*math.pi*i/360))**(2.0/power),math.cos(2.0*math.pi*i/360)),
+          half+r*math.copysign(abs(math.sin(2.0*math.pi*i/360))**(2.0/power),math.sin(2.0*math.pi*i/360))) for i in range(360)]
+    ImageDraw.Draw(mask).polygon(pts,fill=255)
+    return mask.resize((size,size),Image.Resampling.LANCZOS)
 with Image.open(ROOT/'assets/branding/loglens-icon-source.jpg') as original:
-    original=original.convert('RGB')
+    original=original.convert('RGBA')
     side=min(original.size)
-    inset=round(side*0.132)
-    left=(original.width-side)//2+inset
-    top=(original.height-side)//2+inset
-    artwork=original.crop((left,top,left+side-2*inset,top+side-2*inset))
-    app_icon=artwork.resize((512,512),Image.Resampling.LANCZOS).convert('RGBA')
+    left=(original.width-side)//2
+    top=(original.height-side)//2
+    artwork=original.crop((left,top,left+side,top+side)).resize((512,512),Image.Resampling.LANCZOS)
+    mask=_squircle_mask(512,4.6,2.0)
+    inner=_squircle_mask(512,4.6,5.5)
+    rim=Image.new('RGBA',(512,512),(0,0,0,0))
+    rp,mp,ip=rim.load(),mask.load(),inner.load()
+    for y in range(512):
+        for x in range(512):
+            diff=mp[x,y]-ip[x,y]
+            if diff>0:rp[x,y]=(148,163,184,int(diff*0.28))
+    app_icon=Image.new('RGBA',(512,512),(0,0,0,0))
+    app_icon.paste(artwork,(0,0),mask)
+    app_icon=Image.alpha_composite(app_icon,rim)
 app_icon.save(BUILD/'loglens-icon.png')
 app_icon.save(BUILD/'loglens.ico',format='ICO',sizes=[(16,16),(24,24),(32,32),(48,48),(64,64),(128,128),(256,256)])
 android_icon=ROOT/'android/res/drawable-nodpi/ic_logo.png'
@@ -132,6 +174,7 @@ run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',s
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.DeviceIconTest',BUILD/'device-icons-preview')
 run('C:/Windows/Microsoft.NET/Framework64/v4.0.30319/csc.exe','/nologo','/target:exe','/out:'+str(BUILD/'FakeScreenshotAdb.exe'),ROOT/'desktop/test/FakeScreenshotAdb.cs')
 run(JAVA,'-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.ScreenshotSpeedTest',BUILD/'FakeScreenshotAdb.exe',BUILD/'screenshot-speed-preview')
+run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.ScreenshotEditorTest',BUILD/'screenshot-editor-preview')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.DiagnosticBundleTest',BUILD/'diagnostic-bundle-preview',BUILD/'FakeScreenshotAdb.exe')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.DevicePickerTest',BUILD/'device-picker-preview')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.CompactFooterTest',BUILD/'compact-footer-preview')
@@ -143,8 +186,11 @@ run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',s
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.ReconnectStableTest',BUILD/'FakeReconnectAdb.exe',BUILD/'reconnect-stable-preview')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Xms64m','-Xmx1024m','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.MemorySharingTest','baseline',BUILD/'memory-sharing-preview')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Xms64m','-Xmx1024m','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.MemorySharingTest','shared',BUILD/'memory-sharing-preview')
+run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.MultiSessionMemoryTest',BUILD/'FakeAdb.exe',BUILD/'multi-session-memory-preview')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Xms64m','-Xmx1024m','-XX:MinHeapFreeRatio=10','-XX:MaxHeapFreeRatio=20','-XX:G1PeriodicGCInterval=1000','-XX:+G1PeriodicGCInvokesConcurrent','-XX:+UseStringDeduplication','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.MemoryReturnTest',BUILD/'memory-sharing-preview/return-policy.json','1000')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.DetailsFollowTest',BUILD/'details-follow-preview')
+run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.DetailOverlayJsonTest',BUILD/'detail-overlay-preview')
+run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.UxUpgradesTest',BUILD/'ux-upgrades-preview')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.ApplicationVersionTest',BUILD/'application-version-preview')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.HeaderActionsTest',BUILD/'compact-header-preview')
 run(JAVA,'-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.PackageCopyTest',BUILD/'package-copy-preview')
@@ -160,6 +206,12 @@ run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',s
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.InputComfortTest')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.RenderingBenchmark')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.LightWorkspaceTest')
+run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.SettingsThemeTest',BUILD/'settings-theme-preview')
+run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.OnboardingSyncTest',BUILD/'onboarding-sync-preview')
+run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.ChecklistAndNotesTest',BUILD/'checklist-notes-preview')
+run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.ExternalOpenTest')
+run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.WebViewInspectorTest',BUILD/'webview-inspector-preview')
+run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.WindowDisplayGuardTest')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.FavoriteSessionTest')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.WorkspacePolishTest',BUILD/'workspace-polish-preview')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.SessionSlotsTest',BUILD/'session-five-preview')
@@ -203,7 +255,7 @@ if '--windows-only' not in sys.argv:
     jar(BUILD/'android-classes.jar',BUILD/'android-classes')
     run(TOOLS/'aapt2/aapt2.exe','compile','--dir','android/res','-o','build/android-res/resources.zip')
     run(TOOLS/'aapt2/aapt2.exe','link','-o','build/android-resource.apk','--manifest','android/AndroidManifest.xml','-I','tools/android-api.jar','--auto-add-overlay','build/android-res/resources.zip')
-    r8=Path(os.environ.get('LOGLENS_R8','D:/AndroidStudio/plugins/android/lib/r8.jar'))
+    r8=detect_r8()
     if not(BUILD/'java-base/java.base/java/lang/Object.class').exists():
         run(JDK/'bin/jimage.exe','extract','--dir',BUILD/'java-base','--include','glob:**/java.base/**',JDK/'lib/modules')
     jar(BUILD/'java-base-library.jar',BUILD/'java-base/java.base')
@@ -234,15 +286,21 @@ shutil.copy2(BUILD/'RecordingBridge.exe',app/'media/RecordingBridge.exe')
 for name in list(capture_receipt['files'])+['DEPENDENCY.json','SOURCES.md']:shutil.copy2(TOOLS/'scrcpy'/name,app/'media/capture'/name)
 from bundle_network import bundle_network
 network_python=bundle_network(ROOT,app)
+if (app/'xmind').exists():shutil.rmtree(app/'xmind')
+shutil.copytree(ROOT/'xmind',app/'xmind',ignore=shutil.ignore_patterns('__pycache__','*.pyc','test_*.py','tests'))
 (app/'app/terminal').mkdir(exist_ok=True)
 for p in terminal_jars:shutil.copy2(p,app/'app/terminal'/p.name)
 (app/'app/terminal/licenses').mkdir(exist_ok=True)
 for p in terminal_notices(BUILD):shutil.copy2(p,app/'app/terminal/licenses'/p.name)
 run(network_python,'-B',app/'network/engine.py','--help')
+run(network_python,'-B',app/'xmind/engine.py','--help')
 run(network_python,'-B','-c','import sys;sys.path.insert(0, r"'+str(app/'network/vendor')+'");import ssl,h11,h2,wsproto,cryptography;print("PASS isolated network runtime imports")')
+run(network_python,'-B','-c','import sys;sys.path.insert(0, r"'+str(app/'xmind')+'");sys.path.insert(0, r"'+str(app/'xmind/vendor')+'");import openpyxl,cryptography,engine;print("PASS isolated xmind runtime imports",engine.dispatch({"action":"ping"}))')
 run(network_python,'-B','-c','import ssl,pathlib;assert pathlib.Path(ssl.__file__).parent.name=="Lib";print("PASS unpacked SSL module/resources and retained certificate policy",ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT).cert_store_stats())')
 run(sys.executable,'-u','-m','unittest','discover','-s',ROOT/'network','-p','test_*.py','-v')
+run(sys.executable,'-u','-m','unittest','discover','-s',ROOT/'xmind','-p','test_*.py','-v')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.NetworkToolsTest',network_python,BUILD/'network-preview')
+run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.XmindWorkspaceTest',network_python,BUILD/'xmind-preview')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.ProxyDiagnosticsTest',network_python,BUILD/'proxy-diagnostics-preview')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.ApiWorkbenchTest',network_python,BUILD/'api-workbench-preview')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.DebugLabTest',network_python,BUILD/'lab-preview')
@@ -250,7 +308,12 @@ run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',s
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.AnalyticsLayoutTest',BUILD/'analytics-layout-preview')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.TestQuickToolsTest',BUILD/'test-quick-tools-preview')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(BUILD/'loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.ToolLayoutTest',BUILD/'tool-layout-preview')
-if not(app/'runtime/bin/javaw.exe').exists():shutil.copytree(JDK,app/'runtime',dirs_exist_ok=True)
+from fetch_jcef import ensure_windows_runtime, JBR_VERSION
+jcef_win=ensure_windows_runtime(BUILD)
+runtime_marker=app/'runtime/.jbr_jcef_version'
+if not(runtime_marker.is_file() and runtime_marker.read_text('utf-8').strip()==JBR_VERSION and (app/'runtime/bin/jcef.dll').is_file()):
+    if (app/'runtime').exists():shutil.rmtree(app/'runtime')
+    shutil.copytree(jcef_win,app/'runtime')
 (app/'ios').mkdir(exist_ok=True)
 ios_receipt=json.loads((TOOLS/'ios/DEPENDENCY.json').read_text('utf8'))
 if hashlib.sha256((TOOLS/'ios/ios.exe').read_bytes()).hexdigest()!=ios_receipt['binary_sha256']:raise SystemExit('Bundled iOS bridge checksum mismatch')
@@ -261,7 +324,7 @@ for name in ['ios.exe','LICENSE','DEPENDENCY.json']:
 for name in ['aapt2.exe','NOTICE']:
     shutil.copy2(TOOLS/'aapt2'/name,app/'aapt2'/name)
 (app/'adb').mkdir(exist_ok=True)
-adb=Path(os.environ.get('LOGLENS_ADB','D:/adb/platform-tools-latest-windows/platform-tools'))
+adb=detect_adb()
 for n in ['adb.exe','AdbWinApi.dll','AdbWinUsbApi.dll','NOTICE.txt']:
     if(adb/n).exists():shutil.copy2(adb/n,app/'adb'/n)
 for n in ['README.md','THIRD_PARTY.md']:
@@ -281,7 +344,7 @@ setup=DIST/f'LogLens-{VERSION}-Windows-x64-Setup.exe'
 run(csc,'/nologo','/target:winexe','/platform:x64','/win32icon:'+str(BUILD/'loglens.ico'),'/out:'+str(setup),'/resource:'+str(payload)+',LogLensPayload',ROOT/'desktop/Installer.cs',*refs)
 shutil.copy2(payload,DIST/f'LogLens-{VERSION}-Windows-x64-Portable.zip')
 test=BUILD/'installer-check';run(setup,'--test-extract',test)
-for name in ['LogLens.exe','runtime/bin/javaw.exe','app/loglens.jar','app/r8.jar','adb/adb.exe','ios/ios.exe','ios/LICENSE','aapt2/aapt2.exe','aapt2/NOTICE','media/ffmpeg.exe','media/LICENSE.ffmpeg.txt','media/LICENSE.imageio.txt','media/SOURCES.md','media/DEPENDENCY.json','network/engine.py','network/proxy.py','network/lab.py','network/h2transport.py','network/websocket_tools.py','network/runtime/python.exe','network/runtime/LICENSE.txt','network/DEPENDENCIES.json']:
+for name in ['LogLens.exe','runtime/bin/javaw.exe','runtime/bin/jcef.dll','runtime/bin/libcef.dll','runtime/bin/jcef_helper.exe','runtime/bin/resources.pak','app/loglens.jar','app/r8.jar','adb/adb.exe','ios/ios.exe','ios/LICENSE','aapt2/aapt2.exe','aapt2/NOTICE','media/ffmpeg.exe','media/LICENSE.ffmpeg.txt','media/LICENSE.imageio.txt','media/SOURCES.md','media/DEPENDENCY.json','network/engine.py','network/proxy.py','network/lab.py','network/h2transport.py','network/websocket_tools.py','network/runtime/python.exe','network/runtime/LICENSE.txt','network/DEPENDENCIES.json']:
     assert (test/name).is_file(),name
 assert (test/'media/RecordingBridge.exe').is_file()
 assert (test/'LogLensSecrets.exe').is_file()
@@ -318,6 +381,7 @@ run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Dlogl
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Dloglens.home='+str(test),'-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.WrapAnchorTest',BUILD/'wrap-anchor-packaged')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Dloglens.home='+str(test),'-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.DeviceIconTest',BUILD/'device-icons-packaged')
 run(JAVA,'-Djava.awt.headless=true','-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.ScreenshotSpeedTest',BUILD/'FakeScreenshotAdb.exe',BUILD/'screenshot-speed-packaged')
+run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Dloglens.home='+str(test),'-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.ScreenshotEditorTest',BUILD/'screenshot-editor-packaged')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.DiagnosticBundleTest',BUILD/'diagnostic-bundle-packaged',BUILD/'FakeScreenshotAdb.exe')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Dloglens.home='+str(test),'-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.DevicePickerTest',BUILD/'device-picker-packaged')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Dloglens.home='+str(test),'-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.CompactFooterTest',BUILD/'compact-footer-packaged')
@@ -329,12 +393,18 @@ run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',s
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.ReconnectStableTest',BUILD/'FakeReconnectAdb.exe',BUILD/'reconnect-stable-packaged')
 run(test/'runtime/bin/java.exe','--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Xms64m','-Xmx1024m','-Dloglens.home='+str(test),'-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.MemorySharingTest','baseline',BUILD/'memory-sharing-packaged')
 run(test/'runtime/bin/java.exe','--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Xms64m','-Xmx1024m','-Dloglens.home='+str(test),'-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.MemorySharingTest','shared',BUILD/'memory-sharing-packaged')
+run(test/'runtime/bin/java.exe','--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Dloglens.home='+str(test),'-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.MultiSessionMemoryTest',BUILD/'FakeAdb.exe',BUILD/'multi-session-memory-packaged')
 run(test/'runtime/bin/java.exe','--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Xms64m','-Xmx1024m','-XX:MinHeapFreeRatio=10','-XX:MaxHeapFreeRatio=20','-XX:G1PeriodicGCInterval=1000','-XX:+G1PeriodicGCInvokesConcurrent','-XX:+UseStringDeduplication','-Dloglens.home='+str(test),'-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.MemoryReturnTest',BUILD/'memory-sharing-packaged/return-policy.json','1000')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Dloglens.home='+str(test),'-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.DetailsFollowTest',BUILD/'details-follow-packaged')
+run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Dloglens.home='+str(test),'-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.DetailOverlayJsonTest',BUILD/'detail-overlay-packaged')
+run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Dloglens.home='+str(test),'-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.UxUpgradesTest',BUILD/'ux-upgrades-packaged')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Dloglens.home='+str(test),'-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.ApplicationVersionTest',BUILD/'application-version-packaged')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Dloglens.home='+str(test),'-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.HeaderActionsTest',BUILD/'compact-header-packaged')
 run(JAVA,'-Djava.awt.headless=true','-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.PackageCopyTest',BUILD/'package-copy-packaged')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Dloglens.home='+str(test),'-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.FavoriteSessionTest')
+run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Dloglens.home='+str(test),'-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.SettingsThemeTest',BUILD/'settings-theme-packaged')
+run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Dloglens.home='+str(test),'-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.OnboardingSyncTest',BUILD/'onboarding-sync-packaged')
+run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Dloglens.home='+str(test),'-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.ChecklistAndNotesTest',BUILD/'checklist-notes-packaged')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Dloglens.home='+str(test),'-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.WorkspacePolishTest',BUILD/'workspace-polish-packaged')
 run(JAVA,'--enable-native-access=ALL-UNNAMED','-Djava.awt.headless=true','-Dloglens.home='+str(test),'-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.SessionSlotsTest',BUILD/'session-five-packaged')
 run(JAVA,'-Djava.awt.headless=true','-cp',str(test/'app/loglens.jar')+';'+str(BUILD/'desktop-tests'),'com.loglens.desktop.SessionFlyoutTest',BUILD/'session-flyout-packaged')

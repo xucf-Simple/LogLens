@@ -14,15 +14,17 @@ import java.util.concurrent.Future;
 final class ForegroundActivityPanel extends JPanel {
     private final ApplicationBar bar;
     private final ApplicationService.Target target;
-    private final JLabel info = new JLabel(" "), status = new JLabel(" ");
-    private final JTextArea activity = new JTextArea(3, 32);
-    private final JButton refresh = new JButton("刷新"), copy = new JButton("复制组件");
-    private final JButton recordButton=new JButton("开始记录"), copyHistory=new JButton("复制记录");
+    final JLabel info = new JLabel(" "), status = new JLabel(" ");
+    final JTextArea activity = new JTextArea(3, 32);
+    final JButton refresh = new JButton("刷新"), copy = new JButton("复制组件");
+    final JButton recordButton=new JButton("开始记录"), copyHistory=new JButton("复制记录");
     private final JTextArea historyView=new JTextArea(7,32);
     private final JScrollPane historyScroll=new JScrollPane(historyView);
     private final ActivityHistory history=new ActivityHistory();
     private final Timer polling=new Timer(1000,e->read());
     private boolean recording;
+    private boolean invalidated;
+    boolean activeForTest;
     private JDialog dialog;
     private Future<?> pending;
     private ForegroundActivity current;
@@ -140,12 +142,25 @@ final class ForegroundActivityPanel extends JPanel {
         return device != null && device.online && bar.sameDevice(target);
     }
 
+    private boolean isPanelActive() {
+        return activeForTest || (dialog != null && dialog.isDisplayable());
+    }
+
     void deviceChanged() {
-        if (dialog == null || !dialog.isDisplayable()) return;
-        if (!targetSelected()) invalidateSelection();
-        else{
+        if (!isPanelActive() || bar.session.updating) return;
+        if (!targetSelected()) {
+            invalidateSelection();
+        } else {
             recordButton.setEnabled(true);
-            if(current==null&&pending==null&&!recording)refresh.setEnabled(true);
+            if (invalidated) {
+                invalidated = false;
+                if (!recording) {
+                    refresh.setEnabled(true);
+                    if (dialog != null && dialog.isDisplayable()) read();
+                }
+            } else if (current == null && pending == null && !recording) {
+                refresh.setEnabled(true);
+            }
         }
     }
 
@@ -175,12 +190,14 @@ final class ForegroundActivityPanel extends JPanel {
         refresh.setEnabled(targetSelected());
         if(report){
             status.setText("已停止记录 · "+history.size()+" 条");
-            bar.owner.workspace.toolActivity.application("记录 Activity 变化","完成",
-                current==null?"":current.packageId,null,"");
+            String trace=history.size()==0?"未捕获到前台 Activity 切换":("共记录 "+history.size()+" 条页面切换：\n"+history.text());
+            bar.owner.workspace.toolActivity.applicationDetails("记录 Activity 变化","完成",
+                current==null?"":current.packageId,trace);
         }
     }
 
     private void invalidateSelection() {
+        invalidated = true;
         stopRecording(false);
         cancelRead();
         clearResult("设备已离线或已切换", "重新打开面板可查看当前设备");
@@ -227,8 +244,13 @@ final class ForegroundActivityPanel extends JPanel {
                         status.setText("记录中 · 每秒尝试读取 · "+history.size()+" 条");
                         copyHistory.setEnabled(true);
                     }else history.gap();
-                }else bar.owner.workspace.toolActivity.application("查看当前 Activity",result==null?"失败":"完成",
-                    result==null?"":result.packageId,null,"");
+                }else if(result!=null){
+                    String infoText="包名："+result.packageId+"\nActivity："+result.component()
+                        +"\n来源："+(result.focusedWindow?"窗口焦点":"前台 Resumed");
+                    bar.owner.workspace.toolActivity.applicationDetails("查看当前 Activity","完成",result.packageId,infoText);
+                }else{
+                    bar.owner.workspace.toolActivity.application("查看当前 Activity","失败","",null,"");
+                }
             });
         });
     }
@@ -243,6 +265,7 @@ final class ForegroundActivityPanel extends JPanel {
     }
 
     void render(ForegroundActivity value) {
+        invalidated = false;
         current = value;
         AppInfo selected = target.app;
         boolean sameApp = selected != null && selected.id.equals(value.packageId);
@@ -280,7 +303,8 @@ final class ForegroundActivityPanel extends JPanel {
         try {
             ApplicationBar.copy(current.component());
             status.setText("已复制包名和 Activity");
-            bar.owner.workspace.toolActivity.application("复制 Activity","完成",current.packageId,null,"");
+            bar.owner.workspace.toolActivity.applicationDetails("复制 Activity","完成",current.packageId,
+                "已复制前台 Activity：\n"+current.component());
         } catch (IllegalStateException | SecurityException e) {
             status.setText("剪贴板暂不可用，请重试");
         }

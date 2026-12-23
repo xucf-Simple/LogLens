@@ -21,13 +21,32 @@ public final class SessionHistoryTest {
             Desktop.theme();d=new Desktop(true);d.refreshTimer.stop();
             for(int i=0;i<9;i++){if(i>0)d.newTab();d.tabs.setTitleAt(i,"LiveSession "+i);d.active.queryText.setText("tag:Fixture"+i);}
             d.closeTab(d.tabs.getComponentAt(1));d.workspace.refresh();
-            int historyButtons=0,currentRows=0;
+            int inlineHistory=0,inlineFavorites=0,currentRows=0;
             for(Component c:d.workspace.lists.getComponents()){
                 check(!"sidebar-sessions-more".equals(c.getName()),"separate open-session overflow removed");
-                if("sidebar-session-history".equals(c.getName())){historyButtons++;check(((JButton)c).getText().equals("历史会话（4）"),"entry counts hidden open and closed sessions together");}
+                if("sidebar-session-history".equals(c.getName()))inlineHistory++;
+                if("sidebar-favorites-history".equals(c.getName()))inlineFavorites++;
                 if("sidebar-session".equals(c.getName()))currentRows++;
             }
-            check(historyButtons==1&&currentRows==5,"exactly five sessions and one history entry");
+            check(inlineHistory==0&&inlineFavorites==0&&currentRows==5,"inline history/favorites moved out so current sessions stay clean");
+            JButton more=(JButton)NavigationProjectsTest.named(d.workspace.lists,"sidebar-current-more");
+            check(more!=null&&more.isVisible(),"current-sessions more button is visible");
+            LogActionMenu moreMenu=d.workspace.currentSessionsMoreMenu(more);
+            JMenuItem historyItem=null,favItem=null;JMenu limitMenu=null;
+            for(Component c:moreMenu.getComponents()){
+                if("sidebar-session-history".equals(c.getName()))historyItem=(JMenuItem)c;
+                if("sidebar-favorites-history".equals(c.getName()))favItem=(JMenuItem)c;
+                if("sidebar-session-limit-menu".equals(c.getName()))limitMenu=(JMenu)c;
+            }
+            check(historyItem!=null&&historyItem.getText().equals("历史会话（4）"),"more menu counts hidden open and closed sessions together");
+            check(favItem!=null&&favItem.getText().equals("收藏筛选（0）"),"more menu includes favorites entry");
+            check(limitMenu!=null&&limitMenu.getItemCount()==LightWorkspace.SESSION_LIMIT_OPTIONS.length,"more menu includes session slot limit choices");
+            d.workspace.setSessionSlotLimit(7);
+            check(d.workspace.sessionSlots.visible.size()==7,"increasing session limit expands visible sessions immediately");
+            d.workspace.setSessionSlotLimit(0);
+            check(d.workspace.sessionSlots.visible.size()==d.tabs.getTabCount(),"unlimited option shows all open sessions");
+            d.workspace.setSessionSlotLimit(5);
+            check(d.workspace.sessionSlots.visible.size()==5,"restoring limit to 5 trims back cleanly");
             SessionHistory view=d.workspace.sessionHistory();check(view.open.entries.size()==3&&view.closed.size()==1&&view.model.size()==6,"both groups include all appropriate entries");
             Component original=d.tabs.getSelectedComponent();int slot=d.workspace.sessionSlots.visible.indexOf(original),count=d.tabs.getTabCount();String query=d.active.queryText.getText();
             view.select(view.model.get(0));check(d.tabs.getSelectedComponent()==original,"group header cannot switch sessions");

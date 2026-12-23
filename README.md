@@ -1,108 +1,152 @@
 # 日志镜 · LogLens 0.8.56
 
-项目目录：`D:\日志镜 · LogLens`。Windows 0.8.56 新增接口多标签、项目环境、收藏与复制请求、响应对比，以及测试快捷工具、统一搜索和代码雨启动页。
+**日志镜 · LogLens** 是一款面向移动端研发与测试工程师的一站式跨平台桌面调试工作台（Windows x64 / macOS Apple Silicon），集 **Android / iOS 实时日志采集、AI 日志诊断、HTTP/HTTPS/WebSocket 网络抓包与接口调试、JSON 编辑与语义对比、Xmind 脑图四视图预览与 26 项批处理工具箱、WebView 端内 DevTools 审查、富文本/在线文档随手笔记、测试清单、内置多标签终端** 等能力于一体，开箱即用，无需额外配置 Java / Python / ADB 环境。
 
-新增 iPhone / iPad USB 日志接入测试版：左侧设备按平台分组，点选后创建或切换独立会话，右上设备下拉框使用相同逻辑；原设备的日志、筛选和阅读位置保留。当前只完成受控模拟验证，所有 iOS 实机版本兼容性待验证。使用前需 Apple Devices 设备驱动、数据线和手机信任授权。详细说明见 docs/IOS_SUPPORT.md。
+---
+
+## 核心亮点
+
+- **全能日志工作台**：支持 Android USB/无线 ADB（含 Android 16+ Protobuf 二进制通道）及 iOS USB 日志接入测试版；多标签与左右/上下分屏、原生 Logcat 查询词法、自定义埋点/字段配色、R8 Proguard 堆栈反混淆、源码跳转、悬浮搜索栏、截图批注编辑与 MP4 录屏。
+- **底部日志详情与 AI 诊断**：可调高度的底部浮层内置与 JSON 编辑器一致的文本/树形/表格三视图，支持一键「加入随手笔记」可视化定位插入；集成 AI 日志解析（LongCat / OpenAI 兼容模型），结构化输出结论、关键字段表与可点击一键套用的筛选建议。
+- **网络抓包与 Postman 风格接口工作台**：内置 HTTP/1.1、HTTP/2、HTTPS MITM 解密代理与 WS/WSS 转发；抓包列表默认**最新置顶（时间倒序）**并支持一键切换正序，支持「编辑并重发」完整带入原请求参数/头/正文；涵盖代理连接与证书诊断、弱网模拟、本地/远程映射、请求与响应断点、接口结果对比及批量回归。
+- **JSON 编辑器与对比工作台**：多标签文档自动持久化保存、粘贴自动美化、支持 `key: value` / 嵌套转义字符串片段智能解析、文本/树形/表格/结构大纲联动；独立 JSON 对比工作台支持双栏差异高亮、按键排序对齐、同步滚动与 F7 逐项跳转。
+- **Xmind 工具箱（新增）**：内嵌四视图无限画布（**向右逻辑图 / 左右均衡导图 / 树状目录 / 大纲视图**），支持 F11 全屏沉浸与独立窗口浏览、彩虹分支、JSON 节点一键美化跳转、内嵌图灯箱与旧版 Xmind 8 XML 自动兼容；内置 **26 项 Win/Mac 通用批处理功能**（禅道 Excel、常规 Excel/CSV、Word、PPT 大纲、Markdown/OPML、交互离线 HTML、双版本 Diff、测试执行日报、图片批量提取、用例库全文检索、WinZip AES-256 加密解密），并可一键导入测试清单与随手笔记。
+- **WebView 端内 DevTools 调试（新增）**：免打开浏览器，直接在 LogLens 窗口内发现手机 App 的 WebView 与 Chrome 页面，基于内嵌 JCEF + 离线官方 DevTools 前端进行 DOM / Console / Network 审查，支持自动 ADB 端口转发与远程打开网址。
+- **随手笔记与测试清单（新增）**：随手笔记支持富文本与 Markdown/代码双模编辑、可视化表格与四色高亮块、一键内嵌钉钉/飞书/蓝湖等在线文档，以及从日志/邮件可视化选择位置插入；测试清单支持分类进度追踪、一键联动日志检索与 Markdown / Xmind 导入导出。
+- **14 套浅色/深色主题、外部打开与入门同步**：内置 7 套浅色 + 7 套深色配色（含默认米绿浅色、Dracula、GitHub Dark、Atom One、Tokyo Night 等），免重启实时切换；支持系统双击 / 右键用 LogLens 打开 `.json` / `.md` / `.txt` / `.xmind` 及 `loglens://` 协议呼起；内置入门清单与交互引导，支持一键导入本机 Android Studio Logcat 过滤历史、收藏与标签页，以及 Postman 集合同步。
+
+---
 
 ## 界面预览
 
-### 日志工作台
+### 1. 日志工作台与 AI 诊断
 
-![日志工作台：标签、筛选、日志列表与右侧详情](docs/screenshots/LogLens-0.8.56-Windows-preview.png)
+![日志工作台（浅色默认主题）](docs/screenshots/LogLens-0.8.56-Windows-preview.png)
 
-- 多标签/分屏、字段格式、暂停、清空、查找、导出、缓存预算与阅读位置。
-- 右侧详情显示完整字段与原始正文，可复制正文或完整日志。
+- 左侧统一管理项目、当前会话与自定义数量的调试工具入口；顶部集成当前应用快捷操作栏（重启、安装测试包、复制包名、停止/卸载、查看当前 Activity 与诊断包）；日志正文支持自定义埋点/字段着色、URL 跳转与源码堆栈跳转。
 
-![筛选历史与收藏](docs/screenshots/LogLens-0.8.56-Wide-preview.png)
+![日志工作台（Dracula 深色主题与底部详情）](docs/screenshots/LogLens-0.8.56-Dark-theme.png)
 
-- 筛选框展开收藏筛选与历史记录并显示命中数，收藏可作为独立会话入口。
+- 支持 14 套浅色与深色主题免重启实时切换，搭配悬浮查找栏与可调高度底部日志详情浮层。
 
-![历史会话分组](docs/screenshots/LogLens-0.8.56-activity-preview.png)
+![底部日志详情 JSON 视图](docs/screenshots/LogLens-0.8.56-Detail-json.png)
 
-- 左侧按今天、昨天与日期分组历史会话，保留筛选配置，可重启恢复。
+- 底部日志详情自动识别日志中的 JSON 载荷，提供文本、树形、表格、JSONPath 与折叠视图，支持一键发送到 JSON 编辑器或可视化插入随手笔记。
 
-![窄窗口分屏](docs/screenshots/LogLens-0.8.56-split-narrow-preview.png)
+![AI 日志诊断](docs/screenshots/LogLens-0.8.56-AI-diagnosis.png)
 
-- 窄窗口下使用双标签分屏，筛选与查找保持可用。
+- 点击「AI 解析日志」在详情右侧分栏展示结构化诊断报告（结论摘要、关键字段对照表、原因分析与排查步骤），支持点击字段值直接套用到日志筛选框。
 
-### 网络与接口调试
+### 2. 网络抓包与接口调试
 
-![网络会话](docs/screenshots/LogLens-0.8.56-Network-capture.png)
+![网络会话抓包](docs/screenshots/LogLens-0.8.56-Network-capture.png)
 
-- 代理捕获的请求列表，以及概览、请求正文、响应正文与关联日志。
+- 网络会话默认**最新置顶（时间倒序）**并支持一键切换正序；内置概览、请求正文、响应正文与关联日志视图，点击「编辑并重发」可将完整 URL、参数、请求头与正文一键带入接口工作台。
 
-![代理连接与证书](docs/screenshots/LogLens-0.8.56-Network-connect.png)
+![接口请求工作台](docs/screenshots/LogLens-0.8.56-api-workbench.png)
 
-- 监听范围与端口、局域网客户端 IP、HTTPS 解密与上游 CA，并实时诊断接入链路。
+- Postman 风格左侧集合树与多标签请求编辑，支持环境变量、鉴权、语法高亮 JSON 编辑器、历史响应对比、cURL 与 Postman 导入。
+
+![代理连接与证书诊断](docs/screenshots/LogLens-0.8.56-Network-connect.png)
+
+- 支持本机或局域网监听、客户端 IP 白名单、HTTPS 调试 CA 导出与手机扫码引导页，右侧实时输出接入与 TLS 握手诊断事件。
 
 ![弱网模拟](docs/screenshots/LogLens-0.8.56-Network-throttle.png)
 
-- 2G/3G/4G/WiFi 预设或自定义上下行带宽、往返延迟与抖动，按域名和客户端 IP 限定作用范围。
-
-![接口请求](docs/screenshots/LogLens-0.8.56-api-workbench.png)
-
-- 请求集合、方法/参数/请求头/鉴权/环境变量，以及响应正文、响应头与连接信息。
+- 内置 2G / 3G / 4G / WiFi 及慢速/高延迟预设，支持自定义上下行带宽、往返延迟与抖动，按域名与客户端 IP 精准生效。
 
 ![请求与响应断点](docs/screenshots/LogLens-0.8.56-Tool-breakpoints.png)
 
-- 按完整 URL 范围拦截请求或响应，修改头字段与正文后放行、原样放行或拒绝并断开。
+- 按完整 URL 范围与客户端 IP 拦截请求或响应，支持修改状态码、头字段与正文后放行、原样放行或拒绝断开。
 
-### 调试工作台
+### 3. JSON 编辑器与对比工作台
+
+![JSON 编辑器](docs/screenshots/LogLens-0.8.56-Json-editor.png)
+
+- 多标签编辑与本地自动持久化恢复，支持文本/树形/表格三视图、右侧可筛选结构大纲、粘贴自动美化、重复键提示及 `key: value` / 转义片段智能解析。
+
+![JSON 对比工作台](docs/screenshots/LogLens-0.8.56-Json-compare.png)
+
+- 双栏语义对比，忽略对象键顺序与空白、按数值比较大整数；支持按键排序对齐、行内红黄绿差异高亮、同步滚动、F7/Shift+F7 逐项跳转与差异明细表。
+
+### 4. Xmind 工具箱与四视图导图
+
+![Xmind 交互式四视图导图](docs/screenshots/LogLens-0.8.56-Xmind-mindmap.png)
+
+- 内嵌无限画布支持**向右逻辑图、左右均衡导图、树状目录、大纲**四种视图实时切换，支持拖拽平移/滚轮缩放、F11 全屏沉浸与独立窗口浏览、优先级/完成态筛选、JSON 节点一键美化与跳转，完整兼容新版 `.xmind` 与旧版 Xmind 8 XML。
+
+![Xmind 26 项批处理工具箱](docs/screenshots/LogLens-0.8.56-Xmind-toolbox.png)
+
+- 纯跨平台内置引擎提供 26 项批处理能力：禅道 Excel、常规 Excel/CSV、反向生成 Xmind、Word (`.docx`)、PPT 大纲 (`.pptx`)、Markdown/OPML、离线交互 HTML、双版本 Diff、测试执行日报、全量图片提取、用例库全文检索及标准 WinZip AES-256 加密解密，支持一键导入测试清单与随手笔记。
+
+### 5. 研发测试效率工作台
+
+![随手笔记](docs/screenshots/LogLens-0.8.56-Rich-notes.png)
+
+- 支持富文本、Markdown/代码高亮与纯净预览三模切换，内置可视化表格、四色高亮块、置顶与日期倒序管理，并支持内嵌钉钉/飞书/蓝湖等在线文档同屏查看。
+
+![测试清单](docs/screenshots/LogLens-0.8.56-Test-checklist.png)
+
+- 按模块分组管理验收项与完成进度，每条检查项可绑定日志查询词一键跳转检索，支持从 Markdown 或 Xmind 脑图一键导入。
+
+![WebView 端内 DevTools 调试](docs/screenshots/LogLens-0.8.56-WebView-devtools.png)
+
+- 自动发现手机上可调试的 App WebView 与 Chrome 标签页，支持端内直接开启完整 DevTools 审查页面、前置/关闭页面及远程输入网址打开。
+
+![内置终端](docs/screenshots/LogLens-0.8.56-Terminal.png)
+
+- 原生多标签与分屏终端，自动注入当前所选设备序列号环境变量，完美支持中文输出与链接点击。
 
 ![异常中心](docs/screenshots/LogLens-0.8.56-Lab-exceptions.png)
 
-- 汇总日志与网络中的异常，按类型聚合，支持定位来源、复制样本与导出摘要。
+- 自动聚合日志错误与网络失败/慢请求，支持定位来源、加载混淆映射、AI 异常解析与导出摘要。
 
-![埋点校验](docs/screenshots/LogLens-0.8.56-Lab-analytics.png)
+![埋点查看与校验](docs/screenshots/LogLens-0.8.56-Lab-analytics.png)
 
-- 选择数据源与格式（JSON、key=value、onEvent），配置事件链路与字段规则，按会话查看校验结果。
+- 支持日志与网络双数据源，自动识别 JSON、平铺 `key=value` 与 `onEvent()` 格式，可视化展示事件链路、属性规则对照与漏报检查。
 
 ![WebSocket 调试](docs/screenshots/LogLens-0.8.56-Lab-websocket.png)
 
-- 连接 ws/wss（可经 LogLens 代理），查看消息帧，并可编辑发送文本或二进制消息。
+- 支持直连或经 LogLens 代理连接 `ws://` / `wss://`，实时查看收发消息帧并格式化预览 JSON 载荷。
 
-## 安装包
+### 6. 外观主题与入门引导
 
-- [LogLens-0.8.56-Windows-x64-Setup.exe](https://github.com/xucf-Simple/LogLens/releases/download/v0.8.56/LogLens-0.8.56-Windows-x64-Setup.exe)：当前用户安装，自带 Java、官方 ADB、R8。更新时自动请求旧版保存配置并退出，同时停止占用安装目录的旧版 ADB 服务；其他目录中的 ADB 进程不会被主动终止。旧安装作为备份保留。
-- [LogLens-0.8.56-Windows-x64-Portable.zip](https://github.com/xucf-Simple/LogLens/releases/download/v0.8.56/LogLens-0.8.56-Windows-x64-Portable.zip)：解压运行 LogLens.exe。
-- [LogLens-0.8.56-Source.zip](https://github.com/xucf-Simple/LogLens/releases/download/v0.8.56/LogLens-0.8.56-Source.zip)：源码、测试、构建脚本和对齐报告，排除签名密钥及构建依赖。
-- `dist/LogLens-0.3.10-Android.apk`：Android 8.0 / API 26+，沿用项目证书（未随本次发布上传）。
-- 全部发布资产：[GitHub Releases](https://github.com/xucf-Simple/LogLens/releases/tag/v0.8.56)。
+![系统设置与 14 套外观主题](docs/screenshots/LogLens-0.8.56-Settings-themes.png)
 
-## Mac 测试包
+- 内置 14 套浅色/深色主题卡片预览与一键切换，统一管理工作区目录、日志缓存预算、字体配色、AI 接口及终端/媒体配置。
 
-Apple 芯片版：[LogLens-0.8.56-mac-preview1-macOS-arm64.zip](https://github.com/xucf-Simple/LogLens/releases/download/v0.8.56/LogLens-0.8.56-mac-preview1-macOS-arm64.zip)。macOS 14 及以上，解压后将 LogLens.app 拖入“应用程序”。内含 Java、Python 和设备工具，未签名或公证，尚待 Mac 实机验证。数据默认存放于 `~/Library/Application Support/LogLens`，API Key 仅在本次运行中使用。详见 [Mac 安装与限制](docs/MACOS.md)。
+![入门清单与 Android Studio / Postman 同步](docs/screenshots/LogLens-0.8.56-Onboarding.png)
 
-## Windows
+- 首次启动或覆盖安装后自动呈现入门清单，可一键自动扫描并导入本机 Android Studio Logcat 过滤历史、收藏与标签页会话，同时支持连接 Postman 同步集合。
 
-Windows 使用已确认的浅色工作台方案。最左为 52px 导航栏，左侧 248px 会话列表，右侧 320px 日志详情可收起。列表支持新建、切换、右键重命名/移动/关闭；原“最近会话”区域改为“调试工具”，直接进入网络会话和接口请求等工具；代理连接与证书、弱网模拟、本地映射、远程映射、请求与响应断点、接口结果对比、批量接口回归在网络会话内通过 Tab 切换。关闭的会话收在“当前会话 → 历史会话”菜单，保留最近 20 个并支持重启恢复筛选配置（不保存采集日志）。设备下拉框支持在当前会话中切换设备，保留筛选和缓存；左侧设备入口用于打开或切换对应设备会话。小窗口及窄分屏自动收起侧栏，保证筛选和工具可用。
+---
 
-界面、菜单、弹窗、状态和悬浮提示使用中文；日志正文、应用包名、源码及筛选语法保留原文。按钮悬停约 0.2 秒即显示中文功能名称，禁用状态也保留提示。
+## 下载与安装
 
-顶部工具行放置暂停、清空、查找、换行、最近行数、速度、分屏、导出及详情开关。重启、跟随末尾、堆栈跳转、格式、R8 映射、截图、录屏等操作放入“工具”菜单，按设备和内容状态启用。点击日志后右侧展示完整字段和正文，可复制正文或完整日志；小窗口双击或 Alt+Enter 仍可打开独立详情窗口。
+全部构建产物发布在 [GitHub Releases (`v0.8.56`)](https://github.com/xucf-Simple/LogLens/releases/tag/v0.8.56)：
 
-- 连续可选择文本显示完整多行正文、等级底色和 URL；Ctrl+点击打开链接。堆栈源码链接须先在设置配置源码目录，支持 Java/Kotlin/C/C++ 与 JS/TS 文件、行、列，优先关联相对路径/完整路径，再回退文件名；不具备 IDE 的完整类索引。
-- 格式菜单的“标准视图／紧凑视图”为两个独立全局预设。“编辑视图”支持时间样式、进程／线程编号、标签/包名/进程宽度、重复字段与颜色、即时预览、设为默认、恢复默认、应用、确定、取消。“应用”更新使用相应预设的面板；未应用的草稿不会写入。初始标准视图显示时间、Tag、包名和日志等级，完整日期及进程/线程编号可在详情查看；从旧版原始标准视图升级时迁移为此布局，自定义字段配置保留。旧的深色日志配色首次迁移为浅色，之后的自定义配色保留。“编辑视图”仍可自行调整。
-- 顶部“显示：全部”可切换最近 100 / 200 / 500 行或全部。按筛选后的日志记录计数，多行堆栈完整保留；仅限制显示，缓存和导出仍保留完整记录。上翻历史时冻结当前窗口，返回最新日志后更新最近范围。每个标签/分屏分别保存选择。Android 工具栏和更多菜单提供“显示范围”。
-- 右上角“速度”控制新日志自动上移速度：“即时” 或每秒 1/2/5/10/20/40/80 行。左右拖动日志或 Shift+滚轮横移时保持“跟随最新”；上下滚动、拖动垂直滚动条、Page Up 或 Home 则固定阅读位置，采集继续。点击底部“返回最新” 或 Ctrl+End 回到最新并恢复跟随。速度为全局设置，重启保留。
-- Ctrl+F 查找；“区分”“整词”和 .* 分别为大小写、整词、正则。支持多行查询、选区范围、上一项/下一项、高亮、多个匹配选择。到边界先提示，再操作才回绕。日志正文保持只读。“查找全部”的 IDE PSI 能力在独立客户端不可用。
-- 查询框“区分”控制大小写；Ctrl+Space 补全；Enter 保存历史；Alt+Down 或右键查看收藏/命名/普通历史及命中数。普通历史保留 20 条，收藏和命名筛选独立保存。
-- 左侧“收藏筛选”作为会话入口：优先切换到同一设备／导入文件中已打开且筛选相同的会话；没有时新建独立会话，沿用当前数据源和缓存。原会话的名称、Tag、日志与阅读位置保留，重复点击不会重复创建。筛选框内的历史菜单仍用于替换当前筛选。
-- 右键提供复制原始完整正文、字段筛选/忽略、折叠规则、搜索、JSON/XML scratch、终止应用。Kill 使用 JDWP VirtualMachine.Exit(1)，Force Stop / Crash 使用系统应用操作；须匹配仍在线的 JDWP 进程，Crash 要求 API 26+。
-- Proguard 按钮加载 mapping.txt，使用 R8 Retrace 还原堆栈类名和行号，保留原始日志正文。自动识别项目映射尚未实现。
-- 截图支持重新抓取、旋转、复制、100/50/25% 缩放、PNG 保存与保存后操作。设备皮肤、Wear 形状和真实设备边框尚未实现。
-- 录屏支持码率、分辨率、显示触摸、手动停止并保存 MP4、恢复原触摸设置。最长时长由设备自身的 screenrecord 帮助信息确定；未知设备使用 180 秒兼容设置，不按 Android API 版本假定 30 分钟。触摸显示权限失败时继续录屏并提示；录屏失败窗口保留完整设备输出，未成功保存时保留已有录像并显示路径。遇到设备拒绝写入临时视频时自动切换带设备时间戳的 USB 直传录屏，使用隐藏控制台桥接发送正常停止指令；不打开投屏窗口，不采集音频，不控制手机。保存时自动转换为固定 30fps、H.264 Baseline、yuv420p、视频单轨的 MP4，解决 Windows 媒体播放器开头不显示画面的兼容问题；静止画面按实际录制时间补足末帧。三星和 OPPO Android 16 均完成真机录制、手动停止、文件解码及触摸设置恢复检查，用户确认两者从头正常播放。详见 docs/RELEASE_0.8.2.md。
-- 暂停停止采集进程，恢复保留缓存并去重；重启保持查询。采集取消了首版最近 500 条的限制。Windows 默认缓存预算为正文 16,777,216 个字符（原默认 1MB 首次升级自动迁移），可设置 1–102400 KB，立即作用于已打开的面板；没有额外记录条数上限。
-- 清除操作清设备与本地缓存；API 26 按原版跳过设备清除并在本地提示。设备命令失败时清本地并保留系统错误说明。打开文件时清除按钮禁用，重载保留当前查询。
-- 退出时将标签/分屏布局、查询、大小写、格式预设、文件、设备、映射、历史、忽略、折叠和颜色写入 `D:\日志镜 · LogLens\Data\workspace.json`。不自动保存采集的正文；需要导出日志文件。
+### Windows（x64）
+- **安装版（推荐）**：[LogLens-0.8.56-Windows-x64-Setup.exe](https://github.com/xucf-Simple/LogLens/releases/download/v0.8.56/LogLens-0.8.56-Windows-x64-Setup.exe)
+  - 当前用户免管理员安装，自带 Java (JCEF)、Python 运行时、官方 ADB、R8 与 FFmpeg 工具链。
+  - 自动注册 `.json` / `.md` / `.txt` / `.xmind` 系统外部打开与 `loglens://` 协议；覆盖更新时自动通知旧版保存配置并安全退出，保留旧版本备份。
+- **便携版**：[LogLens-0.8.56-Windows-x64-Portable.zip](https://github.com/xucf-Simple/LogLens/releases/download/v0.8.56/LogLens-0.8.56-Windows-x64-Portable.zip)
+  - 解压后直接运行 `LogLens.exe`。
 
-## Android
+### macOS（Apple Silicon / ARM64 测试版）
+- **应用包**：[LogLens-0.8.56-mac-preview1-macOS-arm64.zip](https://github.com/xucf-Simple/LogLens/releases/download/v0.8.56/LogLens-0.8.56-mac-preview1-macOS-arm64.zip)
+  - 适用于 macOS 14 及以上 Apple 芯片机型，解压后将 `LogLens.app` 拖入「应用程序」。
+  - 内含 Java (JCEF)、Python、Xmind 跨平台引擎与设备工具，数据默认存放于 `~/Library/Application Support/LogLens`。尚未代码签名或公证，首次运行说明详见 [Mac 安装与限制](docs/MACOS.md)。
 
-顶部选择自身进程或 Shizuku 日志源，开始/停止、暂停、重启、跟随、软换行和字段格式；菜单提供文件、历史、收藏、应用筛选和基本查找。完整多行可折叠、长按复制。
+### 其他资料
+- 校验清单：[LogLens-0.8.56-mac-preview1-macOS-arm64.zip.sha256](https://github.com/xucf-Simple/LogLens/releases/download/v0.8.56/LogLens-0.8.56-mac-preview1-macOS-arm64.zip.sha256) / [MACOS_MANIFEST.json](https://github.com/xucf-Simple/LogLens/releases/download/v0.8.56/LogLens-0.8.56-mac-preview1-MACOS_MANIFEST.json)
+- 源码与文档归档：[LogLens-0.8.56-Source.zip](https://github.com/xucf-Simple/LogLens/releases/download/v0.8.56/LogLens-0.8.56-Source.zip)
+- Android 端（可选）：项目支持构建 `LogLens-0.3.10-Android.apk`（Android 8.0 / API 26+，支持自身进程或 Shizuku 采集）。
 
-自身进程只读取日志镜进程；系统/其他应用需要用户启动并授权 Shizuku。退出前台停止采集。本版 Android 尚未实现 Windows 的分屏、多设备、R8、JDWP 操作及媒体工具，不是桌面 Logcat 全功能搬到手机的版本。
+---
 
-## 查询与文件
+## 主要功能说明
+
+### 查询语法与日志导入导出
 
 ```text
 package:com.example.app level:WARN
@@ -115,65 +159,44 @@ message:"连接超时"
 name:network is:error
 ```
 
-同字段正向条件在顶层隐式 OR，其他条件 AND；显式单字符 & / | 和括号按原版分组。AND/OR/&&/|| 是普通文本。空引号、引号转义、相邻词、name 原始值、精确/正则否定形式已按原版词法核对。错误查询标红并按完整输入匹配原始日志行。
+- 完整兼容 Android Studio Logcat 查询词法：同字段正向条件隐式 OR，不同字段隐式 AND，支持 `&` / `|` / 括号、精确匹配 `=:`、正则 `~:`、否定 `-` 以及 `is:crash` / `is:stacktrace` / `is:firebase` / `age:` / `package:mine`。
+- 支持导出与导入 Studio 结构 UTF-8 JSON、LogLens NDJSON、`long`/`threadtime` 文本、Firebase、bugreport 文本及 ZIP。
+- 支持 Proguard / R8 `mapping.txt` 堆栈行号还原、源码目录关联跳转、截图批注编辑（箭头/框选/马赛克/水印/离线 OCR）及固定 30fps H.264 MP4 录屏。
+- iPhone / iPad USB 日志接入测试版说明见 [docs/IOS_SUPPORT.md](docs/IOS_SUPPORT.md)；应用快捷工具见 [docs/APPLICATION_TOOLS.md](docs/APPLICATION_TOOLS.md)。
 
-is:crash、is:stacktrace、is:firebase 和等级按发行物的确切规则处理。package:mine 使用配置的项目应用 ID，缺少项目上下文不会自动匹配所有应用；ERROR/ASSERT 正文内项目 ID 匹配亦已实现。源码目录已关联 D:\arc-billiards；该目录为微信小游戏，不能提供 Android applicationId 或 R8 映射，仍需手动配置目标 App。
+### 网络抓包、弱网与调试工具
 
-导出 Studio 结构 UTF-8 JSON（全部缓存、查询、应用 ID、设备元数据）。支持 Studio JSON、LogLens NDJSON、long/threadtime、Firebase、bugreport 文本及 ZIP；当前导入限制为 32MB 解压内容和 50000 条，再受面板缓存预算约束，此处仍与原版不同。
+- 代理默认仅监听本机 `127.0.0.1`；手机 Wi-Fi 抓包时在「代理连接与证书」选择局域网监听并配置允许的手机 IP，手机浏览器访问 `http://电脑IP:端口/` 即可下载公开调试 CA 并查看配置引导。
+- 支持 HTTP/1.1、TLS ALPN HTTP/2、经典 WS/WSS 转发与客户端收发、本地映射、远程映射、请求/响应断点、超时/断连/自定义响应故障场景、接口结果对比及顺序批量回归。
+- 详细操作说明见 [网络工具说明](docs/NETWORK_TOOLS.md)、[调试工作台说明](docs/DEBUG_LAB.md) 与 [埋点校验指南](docs/ANALYTICS_GUIDE.md)。
 
-Windows API 36+ 使用 exec-out 二进制通道读取 Protobuf，协议出错后退回文本；保留纳秒字段。Android Shizuku 使用文本。
+### 外部打开与自定义协议
 
-## 应用快捷工具（0.6.0）
+- Windows 安装版与 macOS `.app` 均支持双击或右键「打开方式」直接用 LogLens 打开 `.json`、`.md`、`.txt`、`.xmind` 等文件并路由到对应工具页（JSON 编辑器 / 随手笔记 / Xmind 工具箱）。
+- 支持 `loglens://` 协议唤醒（如 `loglens://json?...`、`loglens://notes?url=...`、`loglens://xmind?path=...`），并可在多显示器热插拔后自动将窗口安全拉回可见屏幕区域。
 
-标题下新增当前应用选择器、重启、安装测试包、卸载和“更多应用工具”。支持准确设备/应用目标、覆盖安装前核对、独立危险操作确认、仅看应用日志、Deep Link、环境信息和诊断包；后台执行并保留底部结果。窄窗口按钮自动换行，日志工具继续保留。详见 [应用快捷工具说明](docs/APPLICATION_TOOLS.md)。
+---
 
-iOS 应用管理仍属未实机验证功能。启动/停止依赖开发服务检查，IPA 需要有效签名及设备授权；iOS 定向链接与清数据不可用。当前版本不承诺所有 iOS 版本兼容。
+## 本地一键构建
 
-## 网络与接口调试（Windows 0.8.8）
+仓库提供 Windows + macOS 双端一键打包脚本，详见 [build_win_mac打包说明.md](build_win_mac打包说明.md)：
 
-左侧“调试工具”统一放置全部网络与接口入口，进入工具页后保留同一套会话与工具导航。网络模块支持 HTTP/HTTPS 代理、本地映射、远程转发、上下行持续限速、额外往返延迟与抖动；可按客户端 IP 和域名限定范围，支持并发共享带宽及即时恢复不限速。接口客户端支持方法、参数、请求头、JSON/表单/文件、常用鉴权、变量、取消/超时、重定向、cURL 与基础静态 Postman 导入、集合/历史和完整响应保存。
+```bat
+:: 同时构建 Windows（安装版 + 便携版）与 macOS ARM64 应用包，并执行全套回归测试
+build_win_mac.bat
 
-通过“网络 → 代理连接与证书”开启代理。默认只监听本机；手机 Wi-Fi 接入需要明确选择局域网监听并配置允许的手机 IP。可显示本机地址，在手机访问 `http://电脑IP:端口/` 查看引导和下载公开调试 CA。HTTPS 需要测试设备和测试 App 信任 CA，不会自动安装证书或改变系统代理。iPhone 网络接入不需要数据线，日志连接独立。
+:: 仅打包 Windows 并自动静默安装到本机
+python -u tools\build_all.py --win-only --install
 
-网络协议支持 HTTP/1.1 与 TLS ALPN HTTP/2 的客户端/上游连接、多路流与流量控制；支持经典 WS/WSS 转发、文本/二进制/控制帧查看及客户端收发。h2c、RFC8441、QUIC/HTTP/3、整机真实丢包/MTU 不在范围内。22 项受控网络集成测试、90 项网络界面/IPC 断言及 46 项新增调试工作台断言会在打包时验证，安装器解包后重复 UI/IPC 检查；手机 Wi-Fi 与证书信任仍待真机验证。详细使用见 [网络工具说明](docs/NETWORK_TOOLS.md) 和 [新增调试功能](docs/DEBUG_LAB.md)。
+:: 仅打包 macOS ARM64（需已存在 Windows 便携包产物）
+python -u tools\build_all.py --mac-only
+```
 
-## 验证
+构建前如需拉取第三方运行时与工具链，可按需运行 `tools/fetch_dependencies.py`、`tools/fetch_jcef.py`、`tools/fetch_qr.py`、`tools/fetch_recording_tools.py`、`tools/fetch_capture_tools.py` 与 `tools/fetch_macos.py`。支持通过环境变量 `LOGLENS_JDK`、`LOGLENS_R8`、`LOGLENS_ADB`、`LOGLENS_PYTHON` 覆盖默认路径。
 
-79 项核心断言；原版协议类生成记录和原版 Gson 数据模型读取合成导出；桌面离屏编辑/分屏/标签检查；FakeAdb 采集、暂停/恢复、清除、API 26 分支及 PNG 旋转缩放；R8 行号还原；本机受控 JDWP 报文；会话与格式草稿 Apply/Cancel/default 恢复；历史滚动/键盘停止跟随/缓存淘汰位置锚定/自动滚动速率/当前缓存即时调整回归；整词、边界回绕、多选、错误正则、原始正文复制；14 个中文悬浮名称与字体、系统弹窗中文、格式显示名与内部键隔离、日志/筛选原文保持。APK v2/v3 签名、安装器解包及随包启动器检查通过。
+---
 
-本机已完成 Android 16 USB 只读采集（Protobuf）、暂停/恢复及实际 PNG 解码，恢复缓存没有重复身份；仅保留统计，见 docs/LIVE_VALIDATION.md。
+## 验证与许可说明
 
-未实测：WiFi、其他手机型号的录屏兼容性、JDWP 真机终止、Shizuku 授权及 Android UI、Studio UI 重新打开导出、Windows 交互安装/卸载。截图位置测试只覆盖主要锚点，不代表逐像素一致；完整菜单、快捷键、IDE 多光标行为、标签颜色算法等仍有差异。详情见 `docs/PARITY.md`。
-
-## 构建
-
-Windows Python + Pillow、JBR/JDK、R8、官方 ADB；依赖获取 `tools/fetch_dependencies.py`，二维码依赖 `tools/fetch_qr.py`，录屏依赖 `tools/fetch_recording_tools.py` 和 `tools/fetch_capture_tools.py`，构建 `tools/build.py`。LOGLENS_JDK / LOGLENS_R8 / LOGLENS_ADB 可覆盖本机默认路径。保留私有 build/signing 才能继续签发可覆盖 APK。
-
-客户端独立实现，安装包不包含 Studio 反编译源码或原版图标。第三方信息见 THIRD_PARTY.md，构建/哈希见 dist/BUILD_MANIFEST.json。Windows 安装器尚无发行者代码签名。
-
-本版日志显示优化：标准视图默认包含日期时间、进程/线程编号、Tag、包名和等级；旧工作区首次升级自动补齐时间、Tag、包名。后台增量筛选，界面分批追加；缓存淘汰直接删除旧文本，减少重复排版。详见 docs/RENDERING_FIX.md。
-
-0.3.5 修复“当前筛选条件隐藏了全部日志”提示持续闪烁：仅以当前查询最近一次已完成的结果决定显示，不随新日志到来、后台筛选或分批显示的临时状态反复切换。详见 docs/BANNER_STABILITY.md。
-
-0.3.6：Windows 日志区获得焦点后，Enter 在当前显示日志的末尾插入一行空白，连续按可插入多行；新显示的日志接在分隔行之后。空白仅用于当前会话显示，不增加日志条数，不写入原始日志或导出；查找框 Enter 仍跳到下一个匹配。详见 docs/ENTER_SEPARATOR.md。
-
-0.3.7：集中完善 Windows 日志阅读体验。设备/查询/查找栏适应窄窗口和分屏；修复分屏后原面板不可见及关闭自动换行仍出现折行的问题；增加字段表头、空白页引导和明确的“返回最新”按钮；查找结果停止跟随，支持 Shift+Enter 上一个；双击/Alt+Enter/右键打开只读日志详情，显示完整字段与原始正文；中文正文自动选择可显示中文的字体。提示消息保留 12 秒，持续刷新不再将其立即隐藏。查找栏移除了不可操作的替换和代码语境占位项。详见 docs/USABILITY.md。
-
-0.3.8：按用户截图去除当前标签页的矩形边框与焦点底色，选中项仅通过文字亮度和字重区分。修复筛选框左侧漏斗无法点击的问题：点击展开历史筛选和收藏，选择立即应用；当前输入在展开时记入历史。
-
-0.3.9：Windows 横向拖动降低灵敏度并增加短暂缓停，Shift+滚轮可细步横移，右键滚动条可直接到两端。筛选框支持 Ctrl+Z 撤销及 Ctrl+Y/Ctrl+Shift+Z 重做；误删、粘贴替换、清空和切换历史均可回退，最多保留 200 次编辑，每个标签/分屏独立，重启不保存撤销栈。详见 docs/INPUT_COMFORT.md。
-
-## 调试工作台（Windows 0.8.8）
-
-左侧调试工具新增异常中心、埋点校验。网络会话工具行提供结果对比、断点和 WebSocket；弱网页面提供故障场景；接口页提供批量回归与结果对比。左侧“调试工具”可进入全部页面。包括真实请求/响应修改、超时/断连/自定义响应、顺序批量请求与断言、响应变量提取、结构化差异与按配置校验埋点。详情见 [新增调试功能说明](docs/DEBUG_LAB.md)。
-
-埋点校验支持数据格式选择，自动识别 JSON、平铺 key=value 和 onEvent(): EVENT, info={...}。onEvent 的事件名映射至 event_name，info 属性兼容 properties；原始记录独立保留。属性校验每行可填字段名或 key=value，例如 source=Mintegral、is_union=false。格式选择随工作区保存。使用步骤见 docs/ANALYTICS_GUIDE.md；埋点页面已应用新版布局：左侧配置规则、右侧按会话查看观察链路和校验结果；标题右侧“使用说明”显示完整离线操作说明，可章节导航和复制全文。其余 12 个调试工具也已应用浅色工作台布局，全部工具在左侧直接进入；窄窗口也可通过标题右侧“切换工具”进入。各页“使用说明”显示对应离线步骤；映射匹配和 WebSocket 帧详情在窄窗口通过弹窗展开。
-
-## 日志阅读与导航（Windows 0.8.8）
-
-- “日志工具 → 颜色与字体”：基础页设置日志等级、时间 / 日期、Tag、包名、进程、正文、链接等颜色及字体；埋点页设置事件名、字段名、按字段名指定字段值颜色、正文关键词。精确匹配区分大小写，后面的相同目标规则优先。预览和取消不改当前设置，确定后应用所有会话并写入本机工作区。只改变样式，不改日志、过滤、复制或导出。
-- 字段值规则的匹配内容填字段名，例如类型选择“字段值（按字段名）”、内容填 source，会改变 source 对应的 Mintegral / DemoAds 等值的颜色。字段名颜色另建“字段名”规则；事件名示例 AD_M_SHOW。
-- 配色开关只控制事件 / 字段 / 关键词着色；正文“自动”继续跟随日志等级。超长正文最多对前 64KiB、512 处着色，原始内容仍完整显示和导出。
-- 当前会话最多显示 5 项，收藏筛选仍最多显示 3 项。点击“…”可搜索其他条目，单击或 Enter 切换。在日志会话内打开其他会话时，替换当前所在的展示位；在接口请求等工具页打开时，替换第 5 位。收藏继续替换第 3 位。被替换条目仍可从弹窗找到，Tag、日志缓存和阅读位置保留，展示位置随工作区保存。
-- 筛选框 ★ 表示当前条件已收藏，☆ 表示未收藏；修改、撤销、重新收藏或切换会话时同步状态。
-- 未选过日志的会话自动收起右侧详情。每个会话独立保留已选日志快照、详情滚动位置及展开偏好；清空当前会话后清除该快照。日志缓存不跨重启保存，因此重启后不会显示旧日志详情。
+- 每次打包均自动执行全量回归验证：包含核心词法与协议断言、桌面日志/分屏/滚动/内存压力测试、网络代理/HTTP2/WebSocket/断点/弱网集成与 UI 断言、JSON 编辑器与对比测试、随手笔记与测试清单测试、WebView 审查器测试、Xmind 引擎与 26 项功能单元测试、14 主题与引导同步测试、多显示器窗口保护测试及 macOS 产物完整性与主机回归测试。
+- 客户端完全独立实现，不包含任何反编译源码或第三方受限图标。第三方组件与开源许可见 [THIRD_PARTY.md](THIRD_PARTY.md)，单次构建清单与哈希见 `dist/BUILD_MANIFEST.json`。

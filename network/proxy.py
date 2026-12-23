@@ -145,12 +145,13 @@ async def handle(engine,reader,writer):
             context=await asyncio.to_thread(engine.ca.context,authority.hostname) if engine.listen.get('tls') else None
             writer.write(b'HTTP/1.1 200 Connection established\r\n\r\n');await writer.drain();sent=True
             if not context:
-                stage='upstream';engine.diagnostics.emit('TUNNEL_STARTED',client)
+                stage='upstream';engine.diagnostics.emit('TUNNEL_STARTED',client,target=target)
                 await engine.tunnel(reader,writer,authority.hostname,authority.port,client,secrets.token_hex(8));return
-            stage='client_tls';engine.diagnostics.emit('CLIENT_TLS_STARTED',client)
+            stage='client_tls';engine.diagnostics.emit('CLIENT_TLS_STARTED',client,target=target)
             await asyncio.wait_for(writer.start_tls(context,ssl_handshake_timeout=15),20)
-            engine.diagnostics.emit('CLIENT_TLS_OK',client,protocol='TLS');stage='headers'
-            if writer.get_extra_info('ssl_object').selected_alpn_protocol()=='h2':
+            alpn=writer.get_extra_info('ssl_object').selected_alpn_protocol() or 'http/1.1'
+            engine.diagnostics.emit('CLIENT_TLS_OK',client,protocol='TLS',target=target,alpn=alpn);stage='headers'
+            if alpn=='h2':
                 from h2transport import serve
                 track_client(engine,client,True,'HTTP/2',tls_verified=True)
                 await serve(engine,reader,writer,client,target);return
@@ -158,8 +159,9 @@ async def handle(engine,reader,writer):
         conn=c.h11.Connection(c.h11.SERVER,max_incomplete_event_size=65536);conn.receive_data(raw);request=conn.next_event()
         if not isinstance(request,c.h11.Request):raise ValueError('不是有效 HTTP 请求')
         method=request.method.decode('ascii');path=request.target.decode('ascii');headers=c.pairs(request.headers);url=c.match_address('https://'+target+path) if https else path
+        diag_target=target or urllib.parse.urlsplit(url).netloc or c.header(headers,'host')
         track_client(engine,client,https or url.startswith('https://'),writer.get_extra_info('loglens_protocol') or 'HTTP/1.1',tls_verified=https)
-        engine.diagnostics.emit('HTTP_REQUEST',client,protocol=writer.get_extra_info('loglens_protocol') or 'HTTP/1.1')
+        engine.diagnostics.emit('HTTP_REQUEST',client,protocol=writer.get_extra_info('loglens_protocol') or 'HTTP/1.1',target=diag_target)
         if not https and (path.startswith('/') or urllib.parse.urlsplit(path).hostname=='loglens.local'):
             await guide(engine,conn,writer,path,method)
             engine.diagnostics.emit('CERTIFICATE_SERVED' if urllib.parse.urlsplit(path).path=='/ca.crt' else 'GUIDE_SERVED',client);return
@@ -241,7 +243,13 @@ async def handle(engine,reader,writer):
         engine.diagnostics.emit('RULE_INTERRUPTED',client)
         if flow:flow['error']=str(error)
     except Exception as error:
-        engine.diagnostics.emit({'client_tls':'CLIENT_TLS_FAILED','certificate':'CERTIFICATE_FAILED','upstream':'UPSTREAM_FAILED'}.get(stage,'REQUEST_FAILED'),client)
+        from diagnostics import classify_tls_error
+        code={'client_tls':'CLIENT_TLS_FAILED','certificate':'CERTIFICATE_FAILED','upstream':'UPSTREAM_FAILED'}.get(stage,'REQUEST_FAILED')
+        extra={'target':target or (urllib.parse.urlsplit(url).netloc if url else '')}
+        if code in ('CLIENT_TLS_FAILED','UPSTREAM_FAILED','REQUEST_FAILED'):
+            tls_reason,tls_alert=classify_tls_error(error)
+            extra.update(tlsReason=tls_reason,tlsAlert=tls_alert)
+        engine.diagnostics.emit(code,client,**extra)
         if flow:flow['error']=str(error)
         else:flow=dict(id=secrets.token_hex(8),time=time.time(),client=client,url=url or target,target='',method='CONNECT',status=0,rule='',error=str(error),requestHeaders=[],responseHeaders=[],requestBody='',responseBody='',uploadBytes=0,downloadBytes=0,requestId='')
         if not sent:
@@ -249,7 +257,9 @@ async def handle(engine,reader,writer):
             try:writer.write(b'HTTP/1.1 502 Bad Gateway\r\nContent-Type: text/plain; charset=utf-8\r\nConnection: close\r\nContent-Length: '+str(len(message)).encode()+b'\r\n\r\n'+message);await writer.drain()
             except Exception:pass
     finally:
-        if flow and not flow.get('error') and flow.get('status'):engine.diagnostics.emit('HTTP_RESPONSE',client,status=flow['status'])
+        if flow and not flow.get('error') and flow.get('status'):
+            resp_target=target or urllib.parse.urlsplit(str(flow.get('url',''))).netloc
+            engine.diagnostics.emit('HTTP_RESPONSE',client,status=flow['status'],target=resp_target)
         if flow:flow['elapsedMs']=round((time.monotonic()-started)*1000);flow['previewLimit']=c.PREVIEW;flow['active']=False;engine.event('flow',flow=flow)
         writer.close()
         try:await writer.wait_closed()

@@ -19,7 +19,16 @@ CONTENTS=APP/'Contents'
 RES=CONTENTS/'Resources'
 MODES={}
 LINKS={}
-JDK=Path(os.environ.get('LOGLENS_JDK','D:/AndroidStudio/jbr'))
+def detect_jdk():
+    exe='javac.exe' if os.name=='nt' else 'javac'
+    for candidate in [os.environ.get('LOGLENS_JDK'), 'D:/AndroidStudio/jbr', os.environ.get('JAVA_HOME')]:
+        if candidate and (Path(candidate)/'bin'/exe).is_file():
+            return Path(candidate)
+    found=shutil.which('javac')
+    if found:return Path(found).resolve().parent.parent
+    return Path('D:/AndroidStudio/jbr')
+
+JDK=detect_jdk()
 JAVA=JDK/'bin'/('java.exe' if os.name=='nt' else 'java')
 JAVAC=JDK/'bin'/('javac.exe' if os.name=='nt' else 'javac')
 
@@ -63,6 +72,12 @@ def extract_tar(path,target,prefix):
             if not member.name.startswith(prefix) or member.isdir():continue
             relative=member.name[len(prefix):]
             if not relative:continue
+            if path.name.startswith('jbr_jcef'):
+                # Skip unused legacy x86_64 JOGL dylibs bundled upstream in JBR-JCEF; LogLens uses native windowed JCEF.
+                if relative.startswith('Contents/Home/lib/') and relative.rsplit('/',1)[-1] in (
+                    'libgluegen_rt.dylib','libjogl_desktop.dylib','libjogl_mobile.dylib',
+                    'libnativewindow_awt.dylib','libnativewindow_macosx.dylib','libnewt_head.dylib'):
+                    continue
             if path.name.startswith('cpython'):
                 # Runtime only: no pip/bootstrap tools or unused Windows launchers.
                 if relative.startswith('lib/python3.12/site-packages/') or relative.endswith(('.exe','.dll','.pyd')):continue
@@ -117,7 +132,9 @@ def main():
     for d in deps:assert hashlib.sha256((CACHE/d['file']).read_bytes()).hexdigest()==d['sha256'],d['file']
     CONTENTS.mkdir(parents=True);RES.mkdir();(CONTENTS/'MacOS').mkdir()
     print('Verified all Mac dependency digests',flush=True)
-    extract_tar(next(CACHE.glob('*jre*.tar.gz')),CONTENTS/'runtime','jdk-25.0.5.1+2-jre/')
+    from fetch_jcef import ensure_archive as ensure_jcef_archive
+    jcef_mac=ensure_jcef_archive('osx-aarch64')
+    extract_tar(jcef_mac,CONTENTS/'runtime','jbr_jcef-21.0.13.1-osx-aarch64-b1163.136/')
     extract_tar(next(CACHE.glob('cpython*.tar.gz')),RES/'network/runtime','python/')
     extract_tar(next(CACHE.glob('scrcpy*.tar.gz')),RES/'media/capture','scrcpy-macos-aarch64-v5.0.1/')
     copy(RES/'media/capture/adb',RES/'adb/adb',0o755)
@@ -135,6 +152,8 @@ def main():
         if not source.name.startswith('test_'):copy(source,RES/'network'/source.name)
     for source in (ROOT/'network/vendor').rglob('*'):
         if source.is_file() and '__pycache__' not in source.parts and source.suffix!='.pyc':copy(source,RES/'network/vendor'/source.relative_to(ROOT/'network/vendor'))
+    for source in (ROOT/'xmind').rglob('*'):
+        if source.is_file() and '__pycache__' not in source.parts and source.suffix!='.pyc' and not source.name.startswith('test_'):copy(source,RES/'xmind'/source.relative_to(ROOT/'xmind'))
     for source,target in [('LogLens',CONTENTS/'MacOS/LogLens'),('RecordingBridge',RES/'media/RecordingBridge'),('recording_bridge.py',RES/'media/recording_bridge.py')]:copy(ROOT/'desktop/macos'/source,target,0o755 if source!='recording_bridge.py' else 0o644)
     print('Bundled Java, Python, network dependencies, device and recording tools',flush=True)
 
@@ -162,6 +181,8 @@ def main():
     print('Compiled Mac-aware application with preserved resources',flush=True)
 
     copy(ROOT/'build/loglens-icon.png',RES/'icon.png')
+    import uuid
+    put(RES/'.loglens-install-id',uuid.uuid4().hex.encode('utf-8'))
     with Image.open(RES/'icon.png') as icon:icon.save(RES/'LogLens.icns',format='ICNS')
     for name in ('THIRD_PARTY.md','docs/MACOS.md','docs/THROTTLE_PRESET_REFERENCE.md'):
         copy(ROOT/name,RES/'licenses'/Path(name).name)
@@ -183,13 +204,23 @@ def main():
             native.append({'file':p.relative_to(APP).as_posix(),'minimumMacOS':'.'.join(map(str,version))})
         assert p.suffix.lower() not in ('.exe','.dll','.pyd'),str(p)
     assert len(native)>30
-    required=[CONTENTS/'runtime/Contents/Home/bin/java',RES/'network/runtime/bin/python3',RES/'adb/adb',RES/'media/ffmpeg',RES/'media/capture/scrcpy',RES/'ios/ios',RES/'aapt2/aapt2']
+    required=[CONTENTS/'runtime/Contents/Home/bin/java',CONTENTS/'runtime/Contents/Frameworks/jcef Helper.app/Contents/MacOS/jcef Helper',RES/'network/runtime/bin/python3',RES/'adb/adb',RES/'media/ffmpeg',RES/'media/capture/scrcpy',RES/'ios/ios',RES/'aapt2/aapt2']
     for p in required:
         assert p.is_file() and p.stat().st_size>4096,p
         assert MODES.get(p,0)&0o111,p
         macho_arm_min(p.read_bytes())
+    libjcef=CONTENTS/'runtime/Contents/Home/lib/libjcef.dylib'
+    assert libjcef.is_file() and libjcef.stat().st_size>4096,libjcef
+    macho_arm_min(libjcef.read_bytes())
     min_string='.'.join(map(str,minimum))
-    plist={'CFBundleName':'LogLens','CFBundleDisplayName':'日志镜 · LogLens','CFBundleIdentifier':'com.loglens.desktop','CFBundlePackageType':'APPL','CFBundleExecutable':'LogLens','CFBundleIconFile':'LogLens.icns','CFBundleVersion':VERSION,'CFBundleShortVersionString':VERSION,'LSMinimumSystemVersion':min_string,'NSHighResolutionCapable':True,'LSArchitecturePriority':['arm64']}
+    plist={'CFBundleName':'LogLens','CFBundleDisplayName':'日志镜 · LogLens','CFBundleIdentifier':'com.loglens.desktop','CFBundlePackageType':'APPL','CFBundleExecutable':'LogLens','CFBundleIconFile':'LogLens.icns','CFBundleVersion':VERSION,'CFBundleShortVersionString':VERSION,'LSMinimumSystemVersion':min_string,'NSHighResolutionCapable':True,'LSArchitecturePriority':['arm64'],
+        'CFBundleURLTypes':[{'CFBundleURLName':'com.loglens.desktop.url','CFBundleURLSchemes':['loglens']}],
+        'CFBundleDocumentTypes':[
+            {'CFBundleTypeName':'JSON Document','CFBundleTypeRole':'Editor','LSHandlerRank':'Alternate','CFBundleTypeExtensions':['json','jsonc']},
+            {'CFBundleTypeName':'HTTP / API Request','CFBundleTypeRole':'Editor','LSHandlerRank':'Alternate','CFBundleTypeExtensions':['http','rest','curl','har']},
+            {'CFBundleTypeName':'Notes & Text Document','CFBundleTypeRole':'Editor','LSHandlerRank':'Alternate','CFBundleTypeExtensions':['md','markdown','txt','docx','html','htm','py','java','kt','js','ts','sh','xml','yaml','yml','log']},
+            {'CFBundleTypeName':'Xmind Mind Map','CFBundleTypeRole':'Editor','LSHandlerRank':'Alternate','CFBundleTypeExtensions':['xmind']}
+        ]}
     put(CONTENTS/'Info.plist',plistlib.dumps(plist));put(CONTENTS/'PkgInfo',b'APPL????')
     copy(ROOT/'docs/MACOS.md',OUT/'使用说明.txt')
     validation={'result':'PASS','version':LABEL,'architecture':'arm64','minimumMacOS':min_string,'nativeBinaryArchitectureChecks':len(native),'nativeBinaries':native,'dependencyDigestsVerified':True,'macExecutionTested':False,'signed':False,'notarized':False,'windowsInstalledAppModified':False}

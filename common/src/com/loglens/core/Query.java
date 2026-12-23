@@ -14,6 +14,23 @@ public final class Query {
     public boolean matches(Record record) { return record.system || matchesContent(record); }
     /** Evaluate structured process markers against the actual query, without the operational-notice bypass. */
     public boolean matchesContent(Record record) { return root.match(record, System.currentTimeMillis()); }
+    public boolean matchesContent(Record record, long now) { return root.match(record, now); }
+    static boolean containsIgnoreCase(String haystack, String needle) {
+        int nLen = needle.length();
+        if (nLen == 0) return true;
+        int hLen = haystack.length();
+        if (nLen > hLen) return false;
+        char firstLo = Character.toLowerCase(needle.charAt(0));
+        char firstUp = Character.toUpperCase(needle.charAt(0));
+        int max = hLen - nLen;
+        for (int i = 0; i <= max; i++) {
+            char c = haystack.charAt(i);
+            if ((c == firstLo || c == firstUp) && haystack.regionMatches(true, i, needle, 0, nLen)) {
+                return true;
+            }
+        }
+        return false;
+    }
     public static Query compile(String input) { return compile(input, false, Collections.emptySet(),false); }
     public static Query compile(String input, boolean matchCase, Set<String> mine) {return compile(input,matchCase,mine,!mine.isEmpty());}
     public static Query compile(String input, boolean matchCase, Set<String> mine,boolean project) {
@@ -29,16 +46,40 @@ public final class Query {
         try { return compile(input, matchCase, mine,project); }
         catch (IllegalArgumentException e) { return new Query(new Term("",input,matchCase,mine,project),e.getMessage()); }
     }
+    public static boolean looksLikeJson(String msg){
+        if(msg==null||msg.length()<4)return false;
+        int openObj=msg.indexOf('{'),closeObj=openObj>=0?msg.lastIndexOf('}'):-1;
+        if(openObj>=0&&closeObj>openObj+2){
+            int colon=msg.indexOf(':',openObj+1);
+            int quote=msg.indexOf('"',openObj+1);
+            if(colon>openObj&&colon<closeObj&&quote>openObj&&quote<colon)return true;
+        }
+        String trimmed=msg.trim();
+        if(trimmed.startsWith("[")&&trimmed.endsWith("]")&&trimmed.length()>=4){
+            int innerObj=trimmed.indexOf('{',1),innerQuote=trimmed.indexOf('"',1);
+            if(innerObj>0&&trimmed.indexOf(':',innerObj)>innerObj)return true;
+            if(innerQuote>0&&trimmed.indexOf(',',innerQuote)>innerQuote)return true;
+        }
+        return false;
+    }
     static Node and(Node a, Node b) { return (r,t)->a.match(r,t)&&b.match(r,t); }
     static Node or(Node a, Node b) { return (r,t)->a.match(r,t)||b.match(r,t); }
     static final class Term implements Node {
-        final String key, value,foldedValue; final boolean neg, exact, sensitive; final Pattern regex;
+        final String key, value,foldedValue; final boolean neg, exact, sensitive, needsFullLine; final Pattern regex;
         final Set<String> mine;final boolean project; int level = -1; long age = -1;
         Term(String prefix, String value, boolean sensitive, Set<String> mine,boolean project) {this.project=project;
             this.neg=prefix.startsWith("-"); String k=neg?prefix.substring(1):prefix;
             boolean isRegex=k.endsWith("~"); exact=k.endsWith("=");
             key=isRegex||exact?k.substring(0,k.length()-1):k;
             this.value=value;foldedValue=value.toLowerCase(Locale.ROOT); this.sensitive=sensitive; this.mine=mine;
+            boolean fullLine = false;
+            if (key.isEmpty() || key.equals("line")) {
+                for (int i = 0; i < value.length(); i++) {
+                    char ch = value.charAt(i);
+                    if (ch == ' ' || ch == ':' || ch == '-' || (ch >= '0' && ch <= '9')) { fullLine = true; break; }
+                }
+            }
+            this.needsFullLine = fullLine;
             
             if (key.equals("level")) { level=Record.severity(value); if(!Arrays.asList("verbose","debug","info","warn","error","assert").contains(value.toLowerCase(Locale.ROOT)))throw new IllegalArgumentException("无效日志等级"); }
             if (key.equals("age")) {
@@ -47,7 +88,7 @@ public final class Query {
                 try { age=Math.multiplyExact(Long.parseLong(value.substring(0,value.length()-1)),scale); }
                 catch(Exception e){throw new IllegalArgumentException("时间范围过大");}
             }
-            if(key.equals("is") && !Arrays.asList("verbose","debug","info","warn","error","assert","crash","stacktrace","firebase").contains(value))
+            if(key.equals("is") && !Arrays.asList("verbose","debug","info","warn","error","assert","crash","stacktrace","firebase","json").contains(value))
                 throw new IllegalArgumentException("无效 is 条件");
             try { regex=isRegex?Pattern.compile(value,sensitive?0:Pattern.CASE_INSENSITIVE|Pattern.UNICODE_CASE):null; }
             catch(PatternSyntaxException e){throw new IllegalArgumentException("正则表达式格式不正确（位置："+(e.getIndex()+1)+"）");}
@@ -62,14 +103,20 @@ public final class Query {
                 if(severity>=0)yes=Record.severity(r.level)==severity;
                 else if(value.equals("crash"))yes=Record.severity(r.level)==4&&r.tag.equals("AndroidRuntime")&&r.message.startsWith("FATAL EXCEPTION")||Record.severity(r.level)==5&&(r.tag.equals("DEBUG")||r.tag.equals("libc"));
                 else if(value.equals("firebase"))yes=FIREBASE.contains(r.tag);
+                else if(value.equals("json"))yes=looksLikeJson(r.message);
                 else yes=STACK.matcher(r.message).find();
             } else if(key.equals("package")&&!neg&&!exact&&regex==null&&value.equals("mine")&&project){yes=mine.contains(r.app);if(!yes&&Record.severity(r.level)>=4)for(String id:mine)if(r.message.contains(id)){yes=true;break;}}
-            else {
+            else if((key.isEmpty()||key.equals("line"))&&regex==null&&!exact) {
+                yes = matchString(r.message) || matchString(r.tag) || matchString(r.app) || matchString(r.process) || matchString(r.level);
+                if (!yes && needsFullLine) yes = matchString(r.line());
+            } else {
                 String s=key.equals("tag")?r.tag:key.equals("package")?r.app:key.equals("process")?r.process:key.equals("subsystem")?r.subsystem:key.equals("category")?r.category:key.equals("platform")?(r.platform.isEmpty()?"Android":r.platform):key.equals("message")?r.message:r.line();
-                yes=regex!=null?regex.matcher(s).find():exact?(sensitive?s.equals(value):s.equalsIgnoreCase(value)):
-                    (sensitive?s.contains(value):s.toLowerCase(Locale.ROOT).contains(foldedValue));
+                yes=regex!=null?regex.matcher(s).find():exact?(sensitive?s.equals(value):s.equalsIgnoreCase(value)):matchString(s);
             }
             return neg?!yes:yes;
+        }
+        private boolean matchString(String s) {
+            return sensitive ? s.contains(value) : containsIgnoreCase(s, foldedValue);
         }
         String group(){if(neg||key.isEmpty()||key.equals("name")||key.equals("package")&&value.equals("mine")&&project)return null;if(key.equals("is"))return Record.severity(value)>=0?"level":value.equals("firebase")?"tag":"is";return key;}
     }

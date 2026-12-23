@@ -21,6 +21,6 @@ public final class FilterHistoryTest {
             WorkspaceState.save(d);Desktop restored=new Desktop(true);restored.sessions.clear();restored.tabs.removeAll();check(WorkspaceState.load(restored)&&restored.history.contains("tag:Current")&&restored.history.get(0).equals("tag:Network")&&restored.favorites.contains("level:ERROR"),"history order and favorites survive workspace restoration");
             JMenuItem remove=entry(s.historyPopup,"删除当前筛选历史");remove.doClick();check(!d.history.contains("tag:Network"),"delete removes current saved history");d.remember("   ");check(!d.history.contains("   "),"blank inputs must not pollute history");
         }catch(Exception e){throw new RuntimeException(e);}});
-        Files.deleteIfExists(state);Files.deleteIfExists(state.getParent());System.out.println("PASS funnel click/empty history, favorites order, current input preservation, actual filter selection/MRU deduplication, Alt+Down, workspace restore and deletion");System.exit(0);
+        Files.deleteIfExists(state);Files.deleteIfExists(state.resolveSibling("activity.json"));Files.deleteIfExists(state.getParent());System.out.println("PASS funnel click/empty history, favorites order, current input preservation, actual filter selection/MRU deduplication, Alt+Down, workspace restore and deletion");System.exit(0);
     }catch(Throwable error){error.printStackTrace();System.exit(1);}}
 }

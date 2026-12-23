@@ -71,7 +71,9 @@ public final class ApiWorkbenchTest {
     static void checkCollectionProjects() throws Exception {
         LightWorkspace workspace=d.workspace;
         ApiCollectionSidebar sidebar=workspace.apiCollections;
-        check(sidebar!=null&&sidebar.isVisible()&&!workspace.listScroll.isVisible(),"API opens the collection sidebar");
+        check(sidebar!=null&&visible(sidebar)&&workspace.sidebar.isVisible()&&workspace.listScroll.isVisible(),"API keeps main navigation sidebar visible alongside inner collection tree");
+        n.api.collectionsToggle.doClick(0);layout(1366);check(!visible(sidebar)&&workspace.sidebar.isVisible(),"API collection panel can collapse independently without hiding main navigation");
+        n.api.collectionsToggle.doClick(0);layout(1366);check(visible(sidebar)&&workspace.sidebar.isVisible(),"API collection panel reopens inside workbench");
         Map<String,Object> old=n.collections.get(0);
         check(n.projectOf(old).isEmpty(),"legacy collection remains ungrouped");
         String first=n.createCollectionProject("通知服务");
@@ -114,9 +116,9 @@ public final class ApiWorkbenchTest {
             "projects, collection membership and current request association survive storage");
         checkCollectionActions(sidebar,created,first,restored);
         workspace.showLogs();
-        check(workspace.listScroll.isVisible()&&!sidebar.isVisible(),"leaving API restores session navigation");
-        workspace.showNetwork("api");
-        check(workspace.apiCollections==sidebar&&sidebar.isVisible(),"returning reuses the collection tree");
+        check(workspace.listScroll.isVisible()&&!visible(sidebar),"leaving API keeps session navigation and hides API collection panel");
+        workspace.showNetwork("api");layout(1366);
+        check(workspace.apiCollections==sidebar&&visible(sidebar)&&workspace.sidebar.isVisible()&&workspace.listScroll.isVisible(),"returning reuses the collection tree while keeping main navigation open");
     }
     static int requestRow(JTree tree, Map<String,Object> request){
         for(int row=0;row<tree.getRowCount();row++)
@@ -183,9 +185,10 @@ public final class ApiWorkbenchTest {
         JMenu copy=(JMenu)menu.getComponent(1);
         check(((JMenuItem)menu.getComponent(0)).getText().equals("重命名")
             &&((JMenuItem)menu.getComponent(menu.getComponentCount()-1)).getText().equals("永久删除")
-            &&copy.getItemCount()==3&&copy.getItem(0).getText().equals("复制深度链接")
-            &&copy.getItem(1).getText().equals("复制为 Markdown")&&copy.getItem(2).getText().equals("复制工作目录"),
-            "saved request menu has rename, three copy choices and permanent deletion");
+            &&copy.getItemCount()==4&&copy.getItem(0).getText().equals("复制深度链接")
+            &&copy.getItem(1).getText().equals("复制为 Markdown")&&copy.getItem(2).getText().equals("复制为 cURL")
+            &&copy.getItem(3).getText().equals("复制工作目录"),
+            "saved request menu has rename, four copy choices including cURL and permanent deletion");
         String link=n.collectionLink(item);
         n.renameCollectionRequest(item,"请求改名");
         check(!n.api.isDirty()&&n.requestName.getText().equals("请求改名"),"active clean rename keeps draft clean");

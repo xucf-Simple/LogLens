@@ -3,7 +3,15 @@
 Windows transport fixtures are rebuilt in this run's directory. Native Mac/phone and
 multi-hour operation are deliberately reported as pending, never inferred from fixtures.
 """
-import argparse,datetime,hashlib,json,os,pathlib,subprocess,sys,time
+import argparse,datetime,hashlib,json,os,pathlib,shutil,subprocess,sys,time
+
+def detect_jdk():
+    for candidate in [os.environ.get('LOGLENS_JDK'), 'D:/AndroidStudio/jbr', os.environ.get('JAVA_HOME')]:
+        if candidate and (pathlib.Path(candidate)/'bin/javac.exe').is_file():
+            return candidate
+    found=shutil.which('javac')
+    if found:return str(pathlib.Path(found).resolve().parent.parent)
+    return 'D:/AndroidStudio/jbr'
 
 ROOT=pathlib.Path(__file__).resolve().parent.parent
 TESTS=['LogStabilityAcceptanceTest','StableLogViewTest','AppRestartViewTest',
@@ -12,7 +20,7 @@ TESTS=['LogStabilityAcceptanceTest','StableLogViewTest','AppRestartViewTest',
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--jdk',default=os.environ.get('LOGLENS_JDK','D:/AndroidStudio/jbr'))
+    parser.add_argument('--jdk',default=detect_jdk())
     parser.add_argument('--output',type=pathlib.Path)
     args=parser.parse_args()
     if os.name!='nt':raise SystemExit('This acceptance runner uses Windows fixture transports; native Mac validation is pending.')

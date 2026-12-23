@@ -113,15 +113,93 @@ final class ApplicationBar extends JPanel {
         ApplicationService.Target current=target();if(current==null||current.app==null||current.device.ios())return;
         JDialog dialog=new JDialog(owner.frame,"当前应用已安装的 Bundle · "+current.app.id,false);dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         String[] columns={"类型","Bundle / APK","大小","设备路径"};javax.swing.table.DefaultTableModel model=new javax.swing.table.DefaultTableModel(columns,0){public boolean isCellEditable(int r,int c){return false;}};
-        JTable table=new JTable(model);table.setFillsViewportHeight(true);table.setAutoResizeMode(JTable.AUTO_RESIZE_LAST_COLUMN);table.getColumnModel().getColumn(0).setPreferredWidth(80);table.getColumnModel().getColumn(1).setPreferredWidth(210);table.getColumnModel().getColumn(2).setPreferredWidth(90);table.getColumnModel().getColumn(3).setPreferredWidth(540);
+        JTable table=new JTable(model){
+            public String getToolTipText(java.awt.event.MouseEvent e){
+                int row=rowAtPoint(e.getPoint()),col=columnAtPoint(e.getPoint());
+                if(row>=0&&col>=0){Object v=getValueAt(row,col);return v==null?null:v.toString();}
+                return null;
+            }
+        };
+        ToolLayout.styleTable(table);
+        table.setRowHeight(30);
+        table.setFillsViewportHeight(true);
+        table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+        int[] minWidths={84,220,92,480};
+        for(int c=0;c<minWidths.length;c++){
+            table.getColumnModel().getColumn(c).setMinWidth(minWidths[c]);
+            table.getColumnModel().getColumn(c).setPreferredWidth(minWidths[c]);
+        }
+        JScrollPane tableScroll=new JScrollPane(table,ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,ScrollPaneConstants.HORIZONTAL_SCROLLBAR_AS_NEEDED);
+        JTextArea detail=new JTextArea(3,40);
+        detail.setEditable(false);detail.setLineWrap(true);detail.setWrapStyleWord(false);
+        detail.setFont(new Font(Font.MONOSPACED,Font.PLAIN,12));
+        detail.setBackground(new Color(247,249,252));
+        detail.setBorder(BorderFactory.createEmptyBorder(6,8,6,8));
+        detail.setText("选择一行查看完整 Bundle 名称与设备路径");
+        JButton copyRow=new JButton("复制选中路径");copyRow.setEnabled(false);
+        JPanel detailHeader=new JPanel(new BorderLayout(8,0));detailHeader.setOpaque(false);
+        JLabel detailTitle=new JLabel("完整信息（支持选中复制）");detailTitle.setForeground(Desktop.MUTED);detailTitle.setFont(detailTitle.getFont().deriveFont(12f));
+        detailHeader.add(detailTitle,BorderLayout.WEST);detailHeader.add(copyRow,BorderLayout.EAST);
+        JPanel detailBox=new JPanel(new BorderLayout(0,4));detailBox.setOpaque(false);
+        detailBox.add(detailHeader,BorderLayout.NORTH);
+        JScrollPane detailScroll=new JScrollPane(detail);detailScroll.setPreferredSize(new Dimension(100,82));
+        detailBox.add(detailScroll,BorderLayout.CENTER);
+        Runnable syncDetail=()->{
+            int row=table.getSelectedRow();
+            if(row<0||row>=model.getRowCount()){
+                detail.setText("选择一行查看完整 Bundle 名称与设备路径");
+                copyRow.setEnabled(false);
+                return;
+            }
+            String kind=Objects.toString(model.getValueAt(row,0),"");
+            String name=Objects.toString(model.getValueAt(row,1),"");
+            String size=Objects.toString(model.getValueAt(row,2),"");
+            String path=Objects.toString(model.getValueAt(row,3),"");
+            detail.setText("类型："+kind+"    大小："+size+"\n名称："+name+"\n路径："+path);
+            detail.setCaretPosition(0);
+            copyRow.setEnabled(!path.isEmpty());
+        };
+        table.getSelectionModel().addListSelectionListener(e->{if(!e.getValueIsAdjusting())syncDetail.run();});
+        copyRow.addActionListener(e->{
+            int row=table.getSelectedRow();
+            if(row>=0&&row<model.getRowCount()){
+                String path=Objects.toString(model.getValueAt(row,3),"");
+                if(!path.isEmpty())copy(path);
+            }
+        });
+        Runnable fitColumns=()->{
+            java.awt.FontMetrics fm=table.getFontMetrics(table.getFont());
+            java.awt.FontMetrics hfm=table.getTableHeader().getFontMetrics(table.getTableHeader().getFont());
+            int total=0;
+            for(int c=0;c<columns.length;c++){
+                int w=Math.max(minWidths[c],hfm.stringWidth(columns[c])+28);
+                for(int r=0;r<model.getRowCount();r++){
+                    String val=Objects.toString(model.getValueAt(r,c),"");
+                    w=Math.max(w,fm.stringWidth(val)+28);
+                }
+                int cap=c==1?620:c==3?1400:260;
+                w=Math.min(w,cap);
+                table.getColumnModel().getColumn(c).setPreferredWidth(w);
+                total+=w;
+            }
+            int viewportWidth=tableScroll.getViewport().getWidth();
+            if(viewportWidth>total){
+                javax.swing.table.TableColumn last=table.getColumnModel().getColumn(columns.length-1);
+                last.setPreferredWidth(last.getPreferredWidth()+(viewportWidth-total));
+            }
+        };
         JLabel status=new JLabel("读取 Android Package Manager 当前安装的 APK 分包；不包含服务端未落盘的投放记录。");status.setForeground(Desktop.MUTED);
         JButton refresh=new JButton("刷新"),copy=new JButton("复制清单"),close=new JButton("关闭");copy.setEnabled(false);
         final String[] report={""};final long[] ticket={0};
-        Runnable load=()->{long revision=++ticket[0];if(!service.acquire(current)){status.setText("设备正在执行其他应用操作，请稍后刷新。");return;}refresh.setEnabled(false);copy.setEnabled(false);status.setText("正在读取分包列表与文件大小…");owner.work.submit(()->{try{List<ApplicationService.InstalledBundle> bundles=service.installedBundles(current);String text=ApplicationService.bundleReport(current,bundles);SwingUtilities.invokeLater(()->{service.release(current);if(!dialog.isDisplayable()||ticket[0]!=revision)return;model.setRowCount(0);for(ApplicationService.InstalledBundle b:bundles)model.addRow(new Object[]{b.name.equals("base.apk")?"基础包":"动态分包",b.name,b.sizeText(),b.path});report[0]=text;copy.setEnabled(true);refresh.setEnabled(true);status.setText("读取到 "+bundles.size()+" 个已安装 APK 分包 · 由 Android Package Manager 返回");session.getOwner().workspace.toolActivity.applicationDetails("查看当前包下发的 Bundle","完成",current.app.id,text);session.diagnosticEvents.add("application",text);});}catch(Exception error){SwingUtilities.invokeLater(()->{service.release(current);if(!dialog.isDisplayable()||ticket[0]!=revision)return;model.setRowCount(0);report[0]="";refresh.setEnabled(true);status.setText("读取失败："+Objects.toString(error.getMessage(),error.toString()));status.setToolTipText(status.getText());session.getOwner().workspace.toolActivity.applicationDetails("查看当前包下发的 Bundle","失败",current.app.id,Objects.toString(error.getMessage(),error.toString()));session.diagnosticEvents.add("application","查看当前包下发的 Bundle失败 · "+current.app.id+" · "+Objects.toString(error.getMessage(),error.toString()));});}});};
+        Runnable load=()->{long revision=++ticket[0];if(!service.acquire(current)){status.setText("设备正在执行其他应用操作，请稍后刷新。");return;}refresh.setEnabled(false);copy.setEnabled(false);status.setText("正在读取分包列表与文件大小…");owner.work.submit(()->{try{List<ApplicationService.InstalledBundle> bundles=service.installedBundles(current);String text=ApplicationService.bundleReport(current,bundles);SwingUtilities.invokeLater(()->{service.release(current);if(!dialog.isDisplayable()||ticket[0]!=revision)return;model.setRowCount(0);for(ApplicationService.InstalledBundle b:bundles)model.addRow(new Object[]{b.name.equals("base.apk")?"基础包":"动态分包",b.name,b.sizeText(),b.path});fitColumns.run();if(model.getRowCount()>0)table.setRowSelectionInterval(0,0);syncDetail.run();report[0]=text;copy.setEnabled(true);refresh.setEnabled(true);status.setText("读取到 "+bundles.size()+" 个已安装 APK 分包 · 由 Android Package Manager 返回");session.getOwner().workspace.toolActivity.applicationDetails("查看当前包下发的 Bundle","完成",current.app.id,text);session.diagnosticEvents.add("application",text);});}catch(Exception error){SwingUtilities.invokeLater(()->{service.release(current);if(!dialog.isDisplayable()||ticket[0]!=revision)return;model.setRowCount(0);syncDetail.run();report[0]="";refresh.setEnabled(true);status.setText("读取失败："+Objects.toString(error.getMessage(),error.toString()));status.setToolTipText(status.getText());session.getOwner().workspace.toolActivity.applicationDetails("查看当前包下发的 Bundle","失败",current.app.id,Objects.toString(error.getMessage(),error.toString()));session.diagnosticEvents.add("application","查看当前包下发的 Bundle失败 · "+current.app.id+" · "+Objects.toString(error.getMessage(),error.toString()));});}});};
         refresh.addActionListener(e->load.run());copy.addActionListener(e->{if(!report[0].isEmpty()){copy(report[0]);session.getOwner().workspace.toolActivity.applicationDetails("复制 Bundle 清单","完成",current.app.id,report[0]);session.diagnosticEvents.add("application","复制 Bundle 清单 · "+current.app.id);}});close.addActionListener(e->dialog.dispose());
-        JPanel buttons=Desktop.flow();buttons.add(refresh);buttons.add(copy);buttons.add(close);JPanel bottom=new JPanel(new BorderLayout(8,8));bottom.setBorder(BorderFactory.createEmptyBorder(8,0,0,0));bottom.add(status);bottom.add(buttons,BorderLayout.EAST);
-        JPanel content=new JPanel(new BorderLayout(8,8));content.setBorder(BorderFactory.createEmptyBorder(14,14,14,14));content.add(new JLabel("当前选择 · "+current.app.name+"  ·  "+current.app.id),BorderLayout.NORTH);content.add(new JScrollPane(table));content.add(bottom,BorderLayout.SOUTH);
-        dialog.setContentPane(content);dialog.setSize(940,420);dialog.setMinimumSize(new Dimension(680,320));dialog.setLocationRelativeTo(owner.frame);dialog.setVisible(true);load.run();
+        JPanel buttons=Desktop.flow();buttons.add(refresh);buttons.add(copy);buttons.add(close);JPanel bottomBar=new JPanel(new BorderLayout(8,8));bottomBar.setBorder(BorderFactory.createEmptyBorder(6,0,0,0));bottomBar.add(status);bottomBar.add(buttons,BorderLayout.EAST);
+        JPanel south=new JPanel(new BorderLayout(0,8));south.setOpaque(false);south.add(detailBox,BorderLayout.CENTER);south.add(bottomBar,BorderLayout.SOUTH);
+        JPanel content=new JPanel(new BorderLayout(8,8));content.setBorder(BorderFactory.createEmptyBorder(14,14,14,14));content.add(new JLabel("当前选择 · "+current.app.name+"  ·  "+current.app.id),BorderLayout.NORTH);content.add(tableScroll,BorderLayout.CENTER);content.add(south,BorderLayout.SOUTH);
+        dialog.setContentPane(content);dialog.setSize(1020,520);dialog.setMinimumSize(new Dimension(720,380));dialog.setLocationRelativeTo(owner.frame);
+        dialog.getRootPane().registerKeyboardAction(e->dialog.dispose(),KeyStroke.getKeyStroke("ESCAPE"),JComponent.WHEN_IN_FOCUSED_WINDOW);
+        dialog.setVisible(true);fitColumns.run();load.run();
     }
     void showMore(){
         JPopupMenu available=createMoreMenu();

@@ -11,7 +11,8 @@ public final class MacPlatformTest {
         String originalOS=System.getProperty("os.name"),originalVersion=System.getProperty("os.version"),originalHome=System.getProperty("loglens.home");
         check(Platform.defaultDataRoot("Mac OS X","/Users/test").equals(Paths.get("/Users/test","Library","Application Support","LogLens")),"Mac writable data outside application");
         check(Platform.defaultDataRoot("Darwin","/Users/test").equals(Paths.get("/Users/test","Library","Application Support","LogLens")),"Darwin is not Windows");
-        check(Platform.defaultDataRoot("Windows 11","test").equals(Paths.get("D:\\日志镜 · LogLens")),"Windows root unchanged");
+        check(Platform.defaultDataRoot("Windows 11","test").equals(Paths.get("test","AppData","Local","LogLensData")),"Windows default uses user-profile path without hardcoded D drive");
+        check(Platform.defaultDataRoot("Windows 11","test","C:\\Users\\test\\AppData\\Local").equals(Paths.get("C:\\Users\\test\\AppData\\Local","LogLensData")),"Windows default uses LOCALAPPDATA without colliding with legacy folder");
         check(Platform.defaultDataRoot("Linux","/home/test").equals(Paths.get("/home/test",".local","share","LogLens")),"other host user data");
         Path home=Files.createTempDirectory(out,"mac tools ");
         for(String file:new String[]{"adb/adb","ios/ios","ios/legacy/ios","media/ffmpeg","adb/adb.exe","ios/ios.exe","media/ffmpeg.exe"}){Path p=home.resolve(file);Files.createDirectories(p.getParent());Files.write(p,new byte[]{1});}

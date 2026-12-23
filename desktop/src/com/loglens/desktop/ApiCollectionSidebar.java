@@ -350,6 +350,10 @@ final class ApiCollectionSidebar extends JPanel {
             workspace.requireSavedRequest(request);
             copyValue(requestMarkdown(request), "已复制请求 Markdown");
         }));
+        copy.add(requestAction("复制为 cURL", () -> {
+            workspace.requireSavedRequest(request);
+            copyValue(CurlHarExport.fromDraft(ApiCollections.request(request)), "已复制请求 cURL");
+        }));
         copy.add(requestAction("复制工作目录", () -> copyValue(StoragePaths.network().toString(), "已复制集合的本地数据目录")));
         menu.action(copy, "copy");
         menu.action(requestAction("复制为新请求", () -> workspace.copyCollectionRequest(request)), "copy");
@@ -487,16 +491,16 @@ final class ApiCollectionSidebar extends JPanel {
         private boolean projectRow;
 
         Renderer() {
-            super(new BorderLayout(13, 0));
+            super(new BorderLayout(8, 0));
             setOpaque(false);
-            setBorder(BorderFactory.createEmptyBorder(0, 3, 0, ACTION_SIZE + ACTION_INSET + 6));
+            setBorder(BorderFactory.createEmptyBorder(0, 4, 0, ACTION_SIZE + ACTION_INSET + 6));
             name.putClientProperty("html.disable", true);
             name.setIconTextGap(7);
             method.putClientProperty("html.disable", true);
-            method.setHorizontalAlignment(SwingConstants.RIGHT);
-            method.setForeground(new Color(0x546854));
+            method.setHorizontalAlignment(SwingConstants.LEFT);
+            method.setPreferredSize(new Dimension(42, ROW_HEIGHT));
+            add(method, BorderLayout.WEST);
             add(name, BorderLayout.CENTER);
-            add(method, BorderLayout.EAST);
         }
 
         @Override
@@ -511,7 +515,7 @@ final class ApiCollectionSidebar extends JPanel {
                 Graphics2D g = (Graphics2D) graphics.create();
                 g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g.setColor(DIRTY_DOT);
-                g.fillOval(method.getX() - 10, (getHeight() - 6) / 2, 6, 6);
+                g.fillOval(getWidth() - ACTION_SIZE - ACTION_INSET - 6, (getHeight() - 6) / 2, 6, 6);
                 g.dispose();
             }
         }
@@ -528,10 +532,12 @@ final class ApiCollectionSidebar extends JPanel {
             name.setIcon(group ? expanded ? openFolder : folder : item != null && workspace.favorite(item) ? pinned : null);
             boolean active = item != null && item == editorRequest;
             unsaved = active && editorDirty;
-            name.setFont(tree.getFont().deriveFont(group || active ? Font.BOLD : Font.PLAIN, 13f));
+            name.setFont(tree.getFont().deriveFont(group || active ? Font.BOLD : Font.PLAIN, 12.5f));
             name.setForeground(Desktop.TEXT);
-            method.setFont(tree.getFont().deriveFont(Font.PLAIN, 10f));
-            method.setText(item == null ? "" : property(item, "method", "GET").toUpperCase(Locale.ROOT));
+            String m = item == null ? "" : property(item, "method", "GET").toUpperCase(Locale.ROOT);
+            method.setFont(tree.getFont().deriveFont(Font.BOLD, 9.5f));
+            method.setForeground(ApiJsonEditor.methodColor(m));
+            method.setText(m.length() > 4 ? m.substring(0, 3) : m);
             method.setVisible(item != null);
             getAccessibleContext().setAccessibleName(name.getText() + (unsaved ? " · 有未保存修改" : active ? " · 当前请求" : ""));
             return this;

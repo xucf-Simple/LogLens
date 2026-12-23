@@ -39,7 +39,7 @@ final class ToolActivity {
 
     ToolActivity(LightWorkspace workspace){
         this.workspace=workspace;
-        saveTimer=new javax.swing.Timer(500,e->workspace.owner.saveWorkspace());
+        saveTimer=new javax.swing.Timer(500,e->WorkspaceState.saveActivityAsync(workspace.owner));
         saveTimer.setRepeats(false);
     }
 
@@ -98,6 +98,13 @@ final class ToolActivity {
     void applicationDetails(String action,String result,String id,String details){
         Map<String,Object> row=WorkspaceState.map("time",System.currentTimeMillis(),"page","application",
             "action",action,"result",result,"packageId",id,"operationDetails",details);
+        append(row);
+    }
+
+    void details(String page,String action,String result,String details){
+        Map<String,Object> row=WorkspaceState.map("time",System.currentTimeMillis(),"page",page,
+            "action",action,"result",result,"reason",result.equals("失败")?"操作未完成，请在工具中查看详情":"",
+            "operationDetails",details);
         append(row);
     }
 
@@ -160,9 +167,19 @@ final class ToolActivity {
                 if(path!=null&&sha.matches("[0-9a-f]{64}")){safe.put("packagePath",path.toString());safe.put("sha256",sha);}
             }
             String details=Objects.toString(row.get("operationDetails"),"");
-            if(!details.isEmpty())safe.put("operationDetails",details.substring(0,Math.min(details.length(),MAX_COPY_CHARS)));
+            if(!details.isEmpty())safe.put("operationDetails",boundedText(details,MAX_COPY_CHARS));
+        }else if(action.startsWith("AI ")&&row.get("operationDetails") instanceof String){
+            String details=(String)row.get("operationDetails");
+            if(!details.isEmpty())safe.put("operationDetails",boundedText(details,MAX_COPY_CHARS));
         }
         return safe;
+    }
+
+    private static String boundedText(String text,int max){
+        if(text.length()<=max)return text;
+        int len=max;
+        if(Character.isHighSurrogate(text.charAt(len-1)))len--;
+        return text.substring(0,len);
     }
 
     static Path packagePath(String text){
@@ -184,7 +201,8 @@ final class ToolActivity {
         int remaining=MAX_HISTORY_CHARS;
         ListIterator<Map<String,Object>> newest=records.listIterator(records.size());
         while(newest.hasPrevious()){
-            int length=copiedLog(newest.previous()).length();
+            Map<String,Object> item=newest.previous();
+            int length=copiedLog(item).length()+operationDetails(item).length();
             if(length>remaining)newest.remove();
             else remaining-=length;
         }
@@ -243,6 +261,39 @@ final class ToolActivity {
 
     static String copiedLog(Map<String,Object> row){return Objects.toString(row.get("copiedLog"),"");}
     static boolean copyExcerpt(Map<String,Object> row){return Boolean.TRUE.equals(row.get("copyExcerpt"));}
+    static String operationDetails(Map<String,Object> row){return Objects.toString(row.get("operationDetails"),"");}
+    static boolean isBundleActivity(Map<String,Object> row){
+        String action=Objects.toString(row.get("action"),"");
+        String details=operationDetails(row);
+        return action.contains("Bundle")||details.contains("当前安装的 APK 分包");
+    }
+
+    static String detailsPreview(Map<String,Object> row,String query){
+        String details=operationDetails(row);
+        if(details.isEmpty())return "";
+        if(query!=null&&!query.isEmpty()&&details.toLowerCase(Locale.ROOT).contains(query)){
+            return WorkspaceIndex.snippet(details,query);
+        }
+        String action=Objects.toString(row.get("action"),"");
+        if(isBundleActivity(row)){
+            ActivitySnapshotDialog.BundleSnapshot snap=ActivitySnapshotDialog.parseBundleReport(details);
+            if(snap!=null){
+                int total=snap.items.size();
+                ActivitySnapshotDialog.BundleItem first=snap.items.get(0);
+                String pkg=!snap.packageId.isEmpty()?snap.packageId:Objects.toString(row.get("packageId"),"");
+                String head=(pkg.isEmpty()?"":pkg+" · ")+total+" 个分包（"+first.name+" "+first.sizeText
+                    +(total>1?" 等":"")+"）· 点击查看快照与对比";
+                return head;
+            }
+        }
+        if(action.startsWith("AI ")){
+            int marker=details.indexOf("=== AI ");
+            int nl=marker>=0?details.indexOf('\n',marker):-1;
+            String body=nl>=0?details.substring(nl+1).trim():details;
+            return WorkspaceIndex.snippet(body,"");
+        }
+        return WorkspaceIndex.snippet(details,"");
+    }
 
     void copyRecordedLog(Map<String,Object> row){
         String text=copiedLog(row);
@@ -253,8 +304,8 @@ final class ToolActivity {
         }catch(IllegalStateException|SecurityException e){workspace.owner.globalMessage("复制日志失败，请重试");}
     }
     void copyOperationDetails(Map<String,Object> row){
-        String text=Objects.toString(row.get("operationDetails"),"");if(text.isEmpty())return;
-        try{clipboard.accept(text);workspace.owner.globalMessage("已复制操作详情");applicationDetails("复制 Bundle 清单","完成",packageId(row),text);}
+        String text=operationDetails(row);if(text.isEmpty())return;
+        try{clipboard.accept(text);workspace.owner.globalMessage(isBundleActivity(row)?"已复制 Bundle 清单":"已复制结果快照");}
         catch(RuntimeException error){workspace.owner.globalMessage("复制操作详情失败，请重试");}
     }
 
@@ -285,6 +336,7 @@ final class ToolActivity {
             session.applications.reinstallFromActivity(packagePath(row.get("packagePath").toString()),
                 row.get("sha256").toString(),packageId(row));
         }else if("复制包名".equals(row.get("action"))&&!packageId(row).isEmpty())copyRecordedPackage(row);
+        else if(!operationDetails(row).isEmpty())ActivitySnapshotDialog.show(workspace,row);
         else if("logs".equals(page)||"application".equals(page))workspace.showLogs();
         else if("settings".equals(page))workspace.owner.settings();
         else workspace.showNetwork(page);

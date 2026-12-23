@@ -2,11 +2,11 @@ package com.loglens.desktop;
 import java.awt.*;import javax.swing.*;
 /** Original vector icons; names describe their Logcat toolbar actions. */
 final class StudioIcon implements Icon {
-    final String kind; final Color color;
-    StudioIcon(String kind){this(kind,new Color(117,132,152));}
-    StudioIcon(String kind,Color color){this.kind=kind;this.color=color;}
+    final String kind; final Color color; private final boolean customColor;
+    StudioIcon(String kind){this.kind=kind;this.color=null;this.customColor=false;}
+    StudioIcon(String kind,Color color){this.kind=kind;this.color=color;this.customColor=true;}
     public int getIconWidth(){return 16;}public int getIconHeight(){return 16;}
-    public void paintIcon(Component c,Graphics raw,int x,int y){Graphics2D g=(Graphics2D)raw.create();g.translate(x,y);g.scale(.8,.8);g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);g.setColor(c.isEnabled()?color:new Color(189,197,209));g.setStroke(new BasicStroke(1.25f));
+    public void paintIcon(Component c,Graphics raw,int x,int y){Graphics2D g=(Graphics2D)raw.create();g.translate(x,y);g.scale(.8,.8);g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);Color active=customColor&&color!=null?color:AppTheme.current().iconTint;Color disabled=AppTheme.current().dark?new Color(92,99,114):new Color(189,197,209);g.setColor(c.isEnabled()?active:disabled);g.setStroke(new BasicStroke(1.25f));
         switch(kind){
         case "activity":g.drawArc(5,3,10,12,0,180);g.drawLine(5,8,4,14);g.drawLine(4,14,16,14);g.drawLine(16,14,15,8);g.drawArc(8,14,4,4,180,180);g.setColor(new Color(71,130,231));g.fillOval(14,2,4,4);break;
         case "terminal":g.drawRoundRect(2,3,16,14,3,3);g.drawLine(5,7,8,10);g.drawLine(8,10,5,13);g.drawLine(10,13,15,13);break;
@@ -51,6 +51,8 @@ final class StudioIcon implements Icon {
         case "chevronLeft":g.drawLine(12,5,7,10);g.drawLine(7,10,12,15);break;
         case "chevronRight":g.drawLine(7,5,12,10);g.drawLine(12,10,7,15);break;
         case "network":g.drawRect(7,2,6,5);g.drawLine(10,7,10,11);g.drawLine(4,11,16,11);g.drawLine(4,11,4,14);g.drawLine(16,11,16,14);g.drawRect(1,14,6,4);g.drawRect(13,14,6,4);break;
+        case "browser":g.drawOval(2,2,16,16);g.drawOval(6,2,8,16);g.drawLine(2,10,18,10);g.drawArc(4,4,12,6,180,180);g.drawArc(4,10,12,6,0,180);break;
+        case "xmind":g.drawRoundRect(2,7,6,6,2,2);g.drawLine(8,10,11,5);g.drawLine(8,10,13,10);g.drawLine(8,10,11,15);g.drawRoundRect(12,3,6,4,2,2);g.drawRoundRect(13,8,5,4,2,2);g.drawRoundRect(12,13,6,4,2,2);break;
         case "send":g.drawPolygon(new int[]{2,18,12,9},new int[]{3,3,18,10},4);g.drawLine(9,10,18,3);break;
         case "phone":g.drawRoundRect(5,2,10,16,2,2);g.drawLine(8,15,12,15);break;
         case "close":g.drawLine(6,6,14,14);g.drawLine(14,6,6,14);break;

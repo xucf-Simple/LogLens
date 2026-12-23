@@ -168,7 +168,7 @@ final class WorkspaceSearch extends SearchSurface {
                     if(isSelected()||getModel().isRollover()){
                         Graphics2D g=(Graphics2D)raw.create();
                         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);
-                        g.setColor(isSelected()?LightWorkspace.NAV_SELECTION:new Color(238,243,248));
+                        g.setColor(isSelected()?LightWorkspace.NAV_SELECTION:(AppTheme.current().dark?AppTheme.current().rowHighlight:new Color(238,243,248)));
                         g.fillRoundRect(0,1,getWidth(),getHeight()-2,12,12);
                         g.dispose();
                     }
@@ -216,6 +216,10 @@ final class WorkspaceSearch extends SearchSurface {
             String kind=hit.kind;
             icon.setIcon(new StudioIcon(hit.session!=null?"format":kind.equals("JSON")?"json":kind.equals("网络")?"network":
                 kind.equals("工具活动")?"activity":kind.equals("操作")?"compose":kind.equals("项目")?"folder":kind.equals("收藏")?"star":"search"));
+            title.setForeground(Desktop.TEXT);
+            detail.setForeground(Desktop.MUTED);
+            group.setForeground(Desktop.MUTED);
+            shortcut.setForeground(Desktop.MUTED);
             title.setText(hit.title);
             String context=hit.context;
             if(hit.session!=null)context=(workspace.library.open(hit.session.id)!=null?"已打开":"已关闭")+" · "+
@@ -261,7 +265,7 @@ final class WorkspaceSearch extends SearchSurface {
             card.add(title);card.add(summary);add(day,BorderLayout.NORTH);add(card);
         }
         public Component getListCellRendererComponent(JList<? extends WorkspaceIndex.Hit> list,WorkspaceIndex.Hit hit,int index,boolean selected,boolean focused){
-            this.selected=selected;title.setText(hit.title);summary.setText(hit.preview.isEmpty()?hit.context:hit.preview);
+            this.selected=selected;title.setForeground(Desktop.TEXT);summary.setForeground(Desktop.MUTED);day.setForeground(Desktop.MUTED);title.setText(hit.title);summary.setText(hit.preview.isEmpty()?hit.context:hit.preview);
             String date=activityDate(hit.time);day.setText(date);
             day.setVisible(index<=0||!date.equals(activityDate(list.getModel().getElementAt(index-1).time)));
             return this;
@@ -298,8 +302,11 @@ final class WorkspaceSearch extends SearchSurface {
         if(hit.session!=null)menu.add(workspace.projectMenu(hit.session));
         if(hit.operation!=null){
             ToolActivity activity=workspace.toolActivity;
-            String operationDetails=Objects.toString(hit.operation.get("operationDetails"),"");
-            if(!operationDetails.isEmpty())Desktop.item(menu,"复制 Bundle 清单",()->activity.copyOperationDetails(hit.operation));
+            String operationDetails=ToolActivity.operationDetails(hit.operation);
+            if(!operationDetails.isEmpty()){
+                Desktop.item(menu,"查看结果快照",()->ActivitySnapshotDialog.show(workspace,hit.operation));
+                Desktop.item(menu,ToolActivity.isBundleActivity(hit.operation)?"复制 Bundle 清单":"复制结果详情",()->activity.copyOperationDetails(hit.operation));
+            }
             if(!ToolActivity.copiedLog(hit.operation).isEmpty()){
                 String label=ToolActivity.copyExcerpt(hit.operation)?"复制日志节选":"再次复制日志";
                 Desktop.item(menu,label,hit.action);
@@ -330,8 +337,10 @@ final class WorkspaceSearch extends SearchSurface {
         Rectangle available=owner!=null&&owner.isShowing()?owner.getBounds().intersection(screen):screen;
         if(available.width<320||available.height<260)available=screen;
         dialog.setSize(Math.min(680,Math.max(300,available.width-40)),Math.min(465,Math.max(230,available.height-54)));
+        int maxTop=Math.max(0,available.height-dialog.getHeight());
+        int preferredTop=Math.round(maxTop*0.42f);
         dialog.setLocation(available.x+(available.width-dialog.getWidth())/2,
-            available.y+Math.max(0,Math.min(54,(available.height-dialog.getHeight())/2)));
+            available.y+Math.max(0,Math.min(maxTop,preferredTop)));
         if(device.isWindowTranslucencySupported(GraphicsDevice.WindowTranslucency.PERPIXEL_TRANSPARENT))
             dialog.setShape(new java.awt.geom.RoundRectangle2D.Float(0,0,dialog.getWidth(),dialog.getHeight(),20,20));
         dialog.getRootPane().registerKeyboardAction(e->close(),KeyStroke.getKeyStroke("ESCAPE"),JComponent.WHEN_IN_FOCUSED_WINDOW);
