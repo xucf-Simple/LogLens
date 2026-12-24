@@ -1309,11 +1309,15 @@ final class OnboardingChecklistPanel extends JPanel {
     }
 
     void markOnboardingSeen() {
+        boolean wasFirstLaunch = firstLaunchMode;
         if (!owner.qa) {
             owner.prefs.putBoolean("onboardingShownV1", true);
             owner.prefs.putBoolean("onboardingShownV2", true);
         }
         firstLaunchMode = false;
+        if (wasFirstLaunch && owner.workspace != null && owner.workspace.network != null && owner.workspace.network.settingsPage != null) {
+            owner.workspace.network.settingsPage.onFirstLaunchOnboardingExited();
+        }
     }
 
     private void finishOnboardingAndGoHome() {

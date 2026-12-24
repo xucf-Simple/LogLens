@@ -156,6 +156,15 @@ final class SettingsWorkspace extends JPanel {
         refresh();
     }
 
+    void onFirstLaunchOnboardingExited() {
+        if ("onboarding".equals(activeSection)) {
+            activeSection = "appearance";
+            ((CardLayout) cards.getLayout()).show(cards, "appearance");
+        }
+        syncLayoutMode();
+        syncNavButtons();
+    }
+
     void syncLayoutMode() {
         boolean immersiveOnboarding = "onboarding".equals(activeSection) && onboardingPanel != null && onboardingPanel.firstLaunchMode;
         navList.setVisible(!immersiveOnboarding);

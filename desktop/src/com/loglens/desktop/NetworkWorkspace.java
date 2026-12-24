@@ -190,7 +190,7 @@ final class NetworkWorkspace extends JPanel {
             owner.workspace.repaint();
         }
         if("terminal".equals(name))terminal.entered();
-        if("settings".equals(name))settingsPage.refresh();
+        if("settings".equals(name)){settingsPage.syncLayoutMode();settingsPage.refresh();}
         if("webview".equals(name))webviewPage.onPageShown();
         if("notes".equals(name))notesPage.onPageShown();
         if("xmind".equals(name))xmindPage.onPageShown();

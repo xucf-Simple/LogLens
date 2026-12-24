@@ -314,6 +314,15 @@ public final class OnboardingSyncTest {
                     check(!d.workspace.network.isVisible(), "clicking skip/home button must enter Logs home view");
                     check(d.workspace.rail.isVisible() && d.workspace.sidebar.isVisible(),
                         "exiting full-screen onboarding must restore rail and sidebar");
+                    // Re-opening Settings via bottom-left gear must show full Settings sidebar (navList) and normal section, never stuck in immersive onboarding
+                    d.workspace.showNetwork("settings");
+                    LightPreview.layout(d);
+                    check(settings.navList.isVisible(), "opening Settings after exiting onboarding must show left settings navList");
+                    check("appearance".equals(settings.activeSection), "opening Settings after exiting first-launch onboarding must land on normal appearance settings, got: " + settings.activeSection);
+                    settings.selectSection("onboarding");
+                    check(settings.navList.isVisible(), "selecting 入门清单 from Settings sidebar must keep navList visible");
+                    d.workspace.showLogs();
+                    LightPreview.layout(d);
 
                     // Test full-screen FeatureTourOverlay across all 7 steps (including auto-expanding Log Details step) + milestone completion
                     FeatureTourOverlay tour = d.startFeatureTour(null);

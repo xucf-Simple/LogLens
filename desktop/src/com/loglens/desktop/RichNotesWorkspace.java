@@ -58,6 +58,11 @@ final class RichNotesWorkspace extends JPanel {
         String syntax = "Markdown";
         String sourcePath = "";
         String webUrl = "";
+        long sourceMtime = 0L;
+        boolean localDirty = false;
+        boolean sourceUsesCrlf = false;
+        String syncedPlain = null;
+        long dismissedConflictMtime = 0L;
         boolean pinned;
         long createdAt;
         long updatedAt;
@@ -66,6 +71,16 @@ final class RichNotesWorkspace extends JPanel {
 
         boolean isWebDoc() {
             return webUrl != null && !webUrl.trim().isEmpty();
+        }
+
+        boolean hasSourceFile() {
+            return !isWebDoc() && sourcePath != null && !sourcePath.trim().isEmpty();
+        }
+
+        boolean isBinarySourceFile() {
+            if (!hasSourceFile()) return false;
+            String lower = sourcePath.toLowerCase(Locale.ROOT);
+            return lower.endsWith(".docx") || lower.endsWith(".html") || lower.endsWith(".htm");
         }
 
         Note(String title) {
@@ -93,6 +108,8 @@ final class RichNotesWorkspace extends JPanel {
             m.put("title", title);
             m.put("syntax", syntax);
             if (sourcePath != null && !sourcePath.isEmpty()) m.put("sourcePath", sourcePath);
+            if (sourceMtime > 0L) m.put("sourceMtime", sourceMtime);
+            if (localDirty) m.put("localDirty", true);
             if (webUrl != null && !webUrl.isEmpty()) m.put("webUrl", webUrl);
             m.put("pinned", pinned);
             m.put("createdAt", createdAt);
@@ -108,12 +125,17 @@ final class RichNotesWorkspace extends JPanel {
             if (m.get("id") instanceof String && !((String) m.get("id")).isEmpty()) n.id = (String) m.get("id");
             if (m.get("syntax") instanceof String && !((String) m.get("syntax")).isEmpty()) n.syntax = (String) m.get("syntax");
             if (m.get("sourcePath") instanceof String) n.sourcePath = (String) m.get("sourcePath");
+            if (m.get("sourceMtime") instanceof Number) n.sourceMtime = ((Number) m.get("sourceMtime")).longValue();
+            n.localDirty = Boolean.TRUE.equals(m.get("localDirty"));
             if (m.get("webUrl") instanceof String) n.webUrl = (String) m.get("webUrl");
             n.pinned = Boolean.TRUE.equals(m.get("pinned"));
             if (m.get("updatedAt") instanceof Number) n.updatedAt = ((Number) m.get("updatedAt")).longValue();
             if (m.get("createdAt") instanceof Number) n.createdAt = ((Number) m.get("createdAt")).longValue();
             else n.createdAt = n.updatedAt;
             n.plainPreview = Objects.toString(m.get("plainPreview"), "");
+            if (n.hasSourceFile() && !n.localDirty) {
+                n.syncedPlain = normalizeNewlines(n.plainPreview);
+            }
             if (m.get("runs") instanceof List) {
                 for (Object r : (List<?>) m.get("runs")) {
                     if (r instanceof Map) n.runs.add(new LinkedHashMap<>((Map<String, Object>) r));
@@ -131,6 +153,7 @@ final class RichNotesWorkspace extends JPanel {
     int baseFontSize = 14;
     private boolean loadingDoc;
     private boolean applyingHighlight;
+    private final List<int[]> fencedCodeRanges = new ArrayList<>();
 
     // Left note list (collapsible modern Notion/Yuque sidebar)
     final JPanel listSidebar = new JPanel(new BorderLayout(0, 6));
@@ -183,6 +206,12 @@ final class RichNotesWorkspace extends JPanel {
     final JButton outlineToggleBtn = new JButton("大纲");
     final JComboBox<String> syntaxBox = new JComboBox<>(SYNTAX_MODES);
     final JButton exportBtn = new JButton("导出");
+    final JButton refreshSourceBtn = new JButton("刷新");
+    final JButton saveSourceBtn = new JButton("保存回原文件");
+    final JPanel externalChangeBanner = new JPanel(new BorderLayout(10, 0));
+    final JLabel externalChangeLabel = new JLabel("外部文件已更新，当前笔记包含未写回的修改");
+    final JButton bannerReloadBtn = new JButton("加载最新文件");
+    final JButton bannerKeepBtn = new JButton("保留当前内容");
     final JLabel statusLabel = new JLabel(" ");
     final JLabel cursorLabel = new JLabel("第 1 行，第 1 列");
 
@@ -262,24 +291,62 @@ final class RichNotesWorkspace extends JPanel {
         }
     };
     final JTextPane editorPane = new JTextPane() {
+        { setOpaque(false); }
         @Override public boolean getScrollableTracksViewportWidth() {
-            return !"code".equals(viewMode) || getUI().getPreferredSize(this).width <= getParent().getWidth();
+            boolean mdWrap = "code".equals(viewMode) && activeNote != null && "Markdown".equals(activeNote.syntax);
+            return !"code".equals(viewMode) || mdWrap || getUI().getPreferredSize(this).width <= getParent().getWidth();
         }
         @Override protected void paintComponent(Graphics raw) {
-            super.paintComponent(raw);
-            if ("code".equals(viewMode) && isFocusOwner()) {
-                try {
-                    Rectangle r = modelToView(getCaretPosition());
-                    if (r != null) {
-                        Graphics2D g = (Graphics2D) raw.create();
-                        Color hl = AppTheme.current().rowHighlight;
-                        g.setColor(new Color(hl.getRed(), hl.getGreen(), hl.getBlue(), 75));
-                        g.fillRect(0, r.y, getWidth(), r.height);
-                        g.dispose();
+            Graphics2D bg = (Graphics2D) raw.create();
+            AppTheme.Spec theme = AppTheme.current();
+            bg.setColor(getBackground() != null ? getBackground() : Desktop.BG);
+            bg.fillRect(0, 0, getWidth(), getHeight());
+            if ("code".equals(viewMode)) {
+                // Sublime-style full-width tinted backdrop for fenced code blocks
+                if (!fencedCodeRanges.isEmpty()) {
+                    Color blockBg = theme.dark
+                        ? AppTheme.blend(theme.bg, Color.WHITE, 0.065f)
+                        : new Color(0xF3, 0xF5, 0xF9);
+                    Color blockBar = theme.dark
+                        ? AppTheme.blend(theme.accent, theme.bg, 0.45f)
+                        : new Color(0xD0, 0xD7, 0xE2);
+                    int docLen = getDocument().getLength();
+                    int padL = Math.max(8, getMargin() != null ? getMargin().left - 6 : 8);
+                    int padR = Math.max(8, getMargin() != null ? getMargin().right - 6 : 8);
+                    int bw = Math.max(0, getWidth() - padL - padR);
+                    for (int[] range : fencedCodeRanges) {
+                        if (range[0] > docLen) continue;
+                        int s = Math.max(0, Math.min(range[0], docLen));
+                        int e = Math.max(s, Math.min(range[1], docLen));
+                        try {
+                            Rectangle r1 = modelToView(s);
+                            Rectangle r2 = modelToView(e);
+                            if (r1 != null && r2 != null && bw > 0) {
+                                int y = Math.max(0, r1.y - 2);
+                                int h = Math.max(r1.height, (r2.y + r2.height) - r1.y) + 4;
+                                bg.setColor(blockBg);
+                                bg.fillRoundRect(padL, y, bw, h, 6, 6);
+                                bg.setColor(blockBar);
+                                bg.fillRoundRect(padL, y, 3, h, 2, 2);
+                            }
+                        } catch (BadLocationException ignored) {
+                        }
                     }
-                } catch (BadLocationException ignored) {
+                }
+                if (isFocusOwner()) {
+                    try {
+                        Rectangle r = modelToView(getCaretPosition());
+                        if (r != null) {
+                            Color hl = theme.rowHighlight;
+                            bg.setColor(new Color(hl.getRed(), hl.getGreen(), hl.getBlue(), theme.dark ? 70 : 95));
+                            bg.fillRect(0, r.y, getWidth(), r.height);
+                        }
+                    } catch (BadLocationException ignored) {
+                    }
                 }
             }
+            bg.dispose();
+            super.paintComponent(raw);
         }
         @Override protected void paintChildren(Graphics g) {
             super.paintChildren(g);
@@ -315,8 +382,12 @@ final class RichNotesWorkspace extends JPanel {
     final UndoManager undoManager = new UndoManager();
     final javax.swing.Timer saveTimer;
     final javax.swing.Timer highlightTimer;
+    final javax.swing.Timer externalSyncTimer;
     private boolean syncingList;
     private boolean syncingSyntax;
+    private boolean reloadingExternal;
+    private boolean windowListenerInstalled;
+    private String lastSyncFeedback = "";
 
     RichNotesWorkspace(NetworkWorkspace network) {
         super(new BorderLayout(0, 0));
@@ -338,6 +409,11 @@ final class RichNotesWorkspace extends JPanel {
 
         highlightTimer = new javax.swing.Timer(90, e -> applySublimeSyntaxHighlighting());
         highlightTimer.setRepeats(false);
+
+        externalSyncTimer = new javax.swing.Timer(2000, e -> {
+            if (isShowing()) checkActiveExternalFileChange(false);
+        });
+        externalSyncTimer.setRepeats(true);
 
         buildLeftSidebar();
         buildRightEditor();
@@ -483,8 +559,29 @@ final class RichNotesWorkspace extends JPanel {
         });
         noteCountBadge.setFont(new Font("Microsoft YaHei UI", Font.PLAIN, 11));
         noteCountBadge.setBorder(new EmptyBorder(2, 8, 2, 8));
+
+        refreshSourceBtn.setName("notes-refresh-source");
+        refreshSourceBtn.setIcon(new NotesIcon("refresh"));
+        refreshSourceBtn.setFocusable(false);
+        refreshSourceBtn.setFont(new Font("Microsoft YaHei UI", Font.PLAIN, 12));
+        refreshSourceBtn.setMargin(new Insets(3, 8, 3, 8));
+        refreshSourceBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        refreshSourceBtn.setVisible(false);
+        refreshSourceBtn.addActionListener(e -> reloadActiveFromSource(true));
+
+        saveSourceBtn.setName("notes-save-source");
+        saveSourceBtn.setIcon(new NotesIcon("save"));
+        saveSourceBtn.setFocusable(false);
+        saveSourceBtn.setFont(new Font("Microsoft YaHei UI", Font.PLAIN, 12));
+        saveSourceBtn.setMargin(new Insets(3, 8, 3, 8));
+        saveSourceBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        saveSourceBtn.setVisible(false);
+        saveSourceBtn.addActionListener(e -> saveActiveNoteToSourceFile());
+
         leftControls.add(toggleSidebarBtn);
         leftControls.add(noteCountBadge);
+        leftControls.add(refreshSourceBtn);
+        leftControls.add(saveSourceBtn);
 
         modeSegment.setOpaque(false);
         modeEditBtn.setName("notes-mode-edit");
@@ -674,11 +771,35 @@ final class RichNotesWorkspace extends JPanel {
         findBar.add(SearchSurface.queryRow(findField, findCloseBtn), BorderLayout.CENTER);
         findBar.add(SearchSurface.commands(findCountLabel, findPrevBtn, findNextBtn, findOptionsBtn), BorderLayout.SOUTH);
 
+        externalChangeBanner.setName("notes-external-change-banner");
+        externalChangeBanner.setOpaque(true);
+        externalChangeBanner.setVisible(false);
+        externalChangeLabel.setFont(new Font("Microsoft YaHei UI", Font.PLAIN, 12));
+        bannerReloadBtn.setName("notes-conflict-reload");
+        bannerReloadBtn.setFocusable(false);
+        bannerReloadBtn.setFont(new Font("Microsoft YaHei UI", Font.BOLD, 11));
+        bannerReloadBtn.setMargin(new Insets(3, 10, 3, 10));
+        bannerReloadBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        bannerReloadBtn.addActionListener(e -> reloadActiveFromSource(true));
+        bannerKeepBtn.setName("notes-conflict-keep");
+        bannerKeepBtn.setFocusable(false);
+        bannerKeepBtn.setFont(new Font("Microsoft YaHei UI", Font.PLAIN, 11));
+        bannerKeepBtn.setMargin(new Insets(3, 10, 3, 10));
+        bannerKeepBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        bannerKeepBtn.addActionListener(e -> dismissExternalConflict());
+        JPanel bannerActions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        bannerActions.setOpaque(false);
+        bannerActions.add(bannerReloadBtn);
+        bannerActions.add(bannerKeepBtn);
+        externalChangeBanner.add(externalChangeLabel, BorderLayout.CENTER);
+        externalChangeBanner.add(bannerActions, BorderLayout.EAST);
+
         JPanel topStack = new JPanel();
         topStack.setLayout(new BoxLayout(topStack, BoxLayout.Y_AXIS));
         topStack.setOpaque(false);
         topStack.add(topHeaderBar);
         topStack.add(formatBar);
+        topStack.add(externalChangeBanner);
 
         // Editor pane + Gutter + Minimap
         editorPane.setName("notes-editor-pane");
@@ -1117,8 +1238,32 @@ final class RichNotesWorkspace extends JPanel {
         String finalTitle = (title == null || title.trim().isEmpty())
             ? (parsed.title.isEmpty() ? "导入文档" : parsed.title)
             : title.trim();
+        String normalized = sourcePath == null ? "" : sourcePath;
+        long mtime = safeFileMtime(normalized);
+        if (!normalized.isEmpty()) {
+            for (Note existing : notes) {
+                if (normalized.equalsIgnoreCase(existing.sourcePath)) {
+                    existing.title = finalTitle;
+                    existing.runs = new ArrayList<>(parsed.runs);
+                    existing.plainPreview = parsed.plainPreview;
+                    existing.sourceMtime = mtime;
+                    existing.syncedPlain = normalizeNewlines(parsed.plainPreview);
+                    existing.localDirty = false;
+                    existing.dismissedConflictMtime = 0L;
+                    existing.updatedAt = System.currentTimeMillis();
+                    viewMode = "edit";
+                    syncChromeForViewMode();
+                    openNote(existing);
+                    saveState();
+                    return existing;
+                }
+            }
+        }
         Note n = new Note(finalTitle);
-        n.sourcePath = sourcePath == null ? "" : sourcePath;
+        n.sourcePath = normalized;
+        n.sourceMtime = mtime;
+        n.syncedPlain = normalizeNewlines(parsed.plainPreview);
+        n.localDirty = false;
         n.syntax = "Markdown";
         n.runs = new ArrayList<>(parsed.runs);
         n.plainPreview = parsed.plainPreview;
@@ -1130,6 +1275,7 @@ final class RichNotesWorkspace extends JPanel {
         }
         notes.add(0, n);
         viewMode = "edit";
+        syncChromeForViewMode();
         openNote(n);
         saveState();
         return n;
@@ -1222,6 +1368,37 @@ final class RichNotesWorkspace extends JPanel {
         am.put("rich-code", new AbstractAction() {
             @Override public void actionPerformed(ActionEvent e) { if ("edit".equals(viewMode)) toggleInlineCode(); }
         });
+        KeyStroke saveKey = KeyStroke.getKeyStroke("control S");
+        KeyStroke saveKeyMac = KeyStroke.getKeyStroke("meta S");
+        KeyStroke refreshKey = KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0);
+        Action saveAction = new AbstractAction() {
+            @Override public void actionPerformed(ActionEvent e) {
+                if (activeNote != null && activeNote.hasSourceFile()) {
+                    saveActiveNoteToSourceFile();
+                } else {
+                    snapshotActiveNote();
+                    saveState();
+                    showSyncFeedback("已保存随手笔记");
+                }
+            }
+        };
+        Action refreshAction = new AbstractAction() {
+            @Override public void actionPerformed(ActionEvent e) {
+                if (activeNote != null && activeNote.hasSourceFile()) reloadActiveFromSource(true);
+            }
+        };
+        im.put(saveKey, "notes-save-source");
+        im.put(saveKeyMac, "notes-save-source");
+        am.put("notes-save-source", saveAction);
+        im.put(refreshKey, "notes-refresh-source");
+        am.put("notes-refresh-source", refreshAction);
+        previewPane.getInputMap(JComponent.WHEN_FOCUSED).put(refreshKey, "notes-refresh-source");
+        previewPane.getActionMap().put("notes-refresh-source", refreshAction);
+        getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(saveKey, "notes-save-source");
+        getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(saveKeyMac, "notes-save-source");
+        getActionMap().put("notes-save-source", saveAction);
+        getInputMap(JComponent.WHEN_ANCESTOR_OF_FOCUSED_COMPONENT).put(refreshKey, "notes-refresh-source");
+        getActionMap().put("notes-refresh-source", refreshAction);
         im.put(KeyStroke.getKeyStroke("control Z"), "rich-undo");
         am.put("rich-undo", new AbstractAction() {
             @Override public void actionPerformed(ActionEvent e) { if (undoManager.canUndo()) undoManager.undo(); }
@@ -1704,16 +1881,10 @@ final class RichNotesWorkspace extends JPanel {
         return dark || white;
     }
 
-    void setViewMode(String mode) {
-        if (!"code".equals(mode) && !"edit".equals(mode) && !"preview".equals(mode)) mode = "code";
-        String prev = this.viewMode;
-        if (!"preview".equals(prev) && !loadingDoc && activeNote != null) {
-            snapshotActiveNote();
-        }
-        this.viewMode = mode;
-        boolean isCode = "code".equals(mode);
-        boolean isEdit = "edit".equals(mode);
-        boolean isPreview = "preview".equals(mode);
+    private void syncChromeForViewMode() {
+        boolean isCode = "code".equals(viewMode);
+        boolean isEdit = "edit".equals(viewMode);
+        boolean isPreview = "preview".equals(viewMode);
 
         modeCodeBtn.setSelected(isCode);
         modeEditBtn.setSelected(isEdit);
@@ -1722,17 +1893,32 @@ final class RichNotesWorkspace extends JPanel {
         styleModeButton(modeEditBtn, isEdit);
         styleModeButton(modePreviewBtn, isPreview);
 
-        formatBar.setVisible(isEdit);
-        syntaxBox.setVisible(isCode);
+        boolean web = activeNote != null && activeNote.isWebDoc();
+        formatBar.setVisible(isEdit && !web);
+        syntaxBox.setVisible(isCode && !web);
         titleField.setEditable(!isPreview);
         editorPane.setEditable(!isPreview);
         editorPane.getCaret().setVisible(!isPreview);
         editorScroll.setRowHeaderView(isCode ? lineGutter : null);
         minimap.setVisible(isCode);
         updatePaperLayout();
+    }
+
+    void setViewMode(String mode) {
+        if (!"code".equals(mode) && !"edit".equals(mode) && !"preview".equals(mode)) mode = "code";
+        String prev = this.viewMode;
+        if (!"preview".equals(prev) && !loadingDoc && activeNote != null) {
+            snapshotActiveNote();
+        }
+        this.viewMode = mode;
+        boolean isCode = "code".equals(mode);
+        boolean isPreview = "preview".equals(mode);
+        syncChromeForViewMode();
 
         CardLayout cl = (CardLayout) editorCenterHost.getLayout();
-        if (isPreview) {
+        if (activeNote != null && activeNote.isWebDoc()) {
+            cl.show(editorCenterHost, "webdoc");
+        } else if (isPreview) {
             renderPreviewDocument();
             cl.show(editorCenterHost, "preview");
         } else {
@@ -1741,6 +1927,7 @@ final class RichNotesWorkspace extends JPanel {
                 editorPane.setFont(new Font("JetBrains Mono", Font.PLAIN, baseFontSize));
                 applySublimeSyntaxHighlighting();
             } else {
+                fencedCodeRanges.clear();
                 editorPane.setFont(new Font("Microsoft YaHei UI", Font.PLAIN, baseFontSize));
                 if (activeNote != null) openNote(activeNote);
             }
@@ -1787,13 +1974,20 @@ final class RichNotesWorkspace extends JPanel {
         AppTheme.Spec theme = AppTheme.current();
         if (active) {
             Color pillBg = theme.dark ? theme.navSelection : Color.WHITE;
+            String hexBg = AppTheme.hex(pillBg);
+            String hexFg = AppTheme.hex(theme.text);
             btn.setFont(new Font("Microsoft YaHei UI", Font.BOLD, 12));
-            btn.putClientProperty("FlatLaf.style", "arc: 7; background: " + AppTheme.hex(pillBg)
-                + "; foreground: " + AppTheme.hex(theme.text) + "; borderWidth: 0");
+            btn.putClientProperty("FlatLaf.style", "arc: 7; background: " + hexBg
+                + "; selectedBackground: " + hexBg
+                + "; foreground: " + hexFg
+                + "; selectedForeground: " + hexFg + "; borderWidth: 0");
         } else {
+            String hexMuted = AppTheme.hex(theme.muted);
             btn.setFont(new Font("Microsoft YaHei UI", Font.PLAIN, 12));
             btn.putClientProperty("FlatLaf.style", "arc: 7; background: #00000000"
-                + "; foreground: " + AppTheme.hex(theme.muted)
+                + "; selectedBackground: #00000000"
+                + "; foreground: " + hexMuted
+                + "; selectedForeground: " + hexMuted
                 + "; hoverBackground: " + AppTheme.hex(theme.navSelection) + "; borderWidth: 0");
         }
     }
@@ -1808,14 +2002,21 @@ final class RichNotesWorkspace extends JPanel {
     // ==================== Sublime Syntax Highlighter ====================
 
     private static final Pattern URL_PATTERN = Pattern.compile("https?://[^\\s)\\]>\"']+");
-    private static final Pattern MD_HEADING = Pattern.compile("^(#{1,6})\\s+.*$", Pattern.MULTILINE);
-    private static final Pattern MD_BOLD = Pattern.compile("\\*\\*[^*\\n]+\\*\\*");
-    private static final Pattern MD_CODE = Pattern.compile("`[^`\\n]+`");
-    private static final Pattern MD_BULLET = Pattern.compile("^\\s*(?:[-*]|\\d+\\.)\\s+", Pattern.MULTILINE);
-    private static final Pattern MD_TABLE = Pattern.compile("^\\s*\\|.*\\|\\s*$", Pattern.MULTILINE);
+    private static final Pattern MD_HEADING_PARTS = Pattern.compile("^(\\s*#{1,6})(\\s+.*)$");
+    private static final Pattern MD_FENCE = Pattern.compile("^\\s*(```+|~~~+)(.*)$");
+    private static final Pattern MD_HR = Pattern.compile("^\\s*(?:[-*_]\\s*){3,}$");
+    private static final Pattern MD_QUOTE = Pattern.compile("^(\\s*>+\\s?)(.*)$");
+    private static final Pattern MD_LIST_PREFIX = Pattern.compile("^(\\s*(?:[-*+]\\s+\\[[ xX]\\]\\s+|[-*+]\\s+|\\d+[.)]\\s+))");
+    private static final Pattern MD_BOLD = Pattern.compile("(\\*\\*|__)([^\\n]+?)\\1");
+    private static final Pattern MD_ITALIC = Pattern.compile("(?<!\\*)\\*(?!\\*)([^\\s*][^\\n*]*?)(?<!\\*)\\*(?!\\*)");
+    private static final Pattern MD_STRIKE = Pattern.compile("~~([^\\n]+?)~~");
+    private static final Pattern MD_LINK = Pattern.compile("\\[([^\\]\\n]+)\\]\\(([^)\\s\\n]+)\\)");
+    private static final Pattern MD_CODE = Pattern.compile("(`+)([^`\\n]+?)\\1");
+    private static final Pattern MD_TABLE = Pattern.compile("^\\s*\\|.*\\|\\s*$");
     private static final Pattern CODE_COMMENT = Pattern.compile("(?m)(?:#|//).*$");
     private static final Pattern CODE_STRING = Pattern.compile("\"\"\"[\\s\\S]*?\"\"\"|'''[\\s\\S]*?'''|\"(?:\\\\.|[^\"\\\\\\n])*\"|'(?:\\\\.|[^'\\\\\\n])*'");
-    private static final Pattern CODE_KW = Pattern.compile("\\b(?:import|from|as|def|class|return|if|elif|else|for|while|in|not|and|or|try|except|finally|raise|with|yield|async|await|True|False|None|public|private|static|final|void|int|long|boolean|String|new|this|super|switch|case|break|continue|function|const|let|var|export|echo|fi|done|then)\\b");
+    private static final Pattern CODE_KW = Pattern.compile("\\b(?:import|from|as|def|class|return|if|elif|else|for|while|in|not|and|or|try|except|finally|raise|with|yield|async|await|True|False|None|public|private|static|final|void|int|long|boolean|String|new|this|super|switch|case|break|continue|function|const|let|var|export|echo|fi|done|then|brew|pip|pip3|python|python3|py|adb|git|curl|npm|yarn|cd|ls|rm|cp|mv|mkdir|install|run|sudo|chmod|sh|bash)\\b");
+    private static final Pattern CODE_FLAG = Pattern.compile("(?<=\\s)(--?[A-Za-z0-9][A-Za-z0-9_-]*)");
     private static final Pattern CODE_NUMBER = Pattern.compile("\\b\\d+(?:\\.\\d+)?\\b");
     private static final Pattern JSON_KEY = Pattern.compile("\"((?:\\\\.|[^\"\\\\])*)\"\\s*:");
 
@@ -1823,6 +2024,7 @@ final class RichNotesWorkspace extends JPanel {
         if (!"code".equals(viewMode) || applyingHighlight || loadingDoc) return;
         applyingHighlight = true;
         try {
+            fencedCodeRanges.clear();
             StyledDocument doc = editorPane.getStyledDocument();
             int len = doc.getLength();
             if (len == 0) {
@@ -1837,18 +2039,14 @@ final class RichNotesWorkspace extends JPanel {
             StyleConstants.setFontFamily(base, "JetBrains Mono");
             StyleConstants.setFontSize(base, baseFontSize);
             StyleConstants.setForeground(base, Desktop.TEXT);
-            StyleConstants.setBackground(base, Desktop.BG);
             StyleConstants.setBold(base, false);
             StyleConstants.setItalic(base, false);
             StyleConstants.setUnderline(base, false);
+            StyleConstants.setStrikeThrough(base, false);
             doc.setCharacterAttributes(0, len, base, true);
 
             if ("Markdown".equals(syntax)) {
-                colorMatches(doc, MD_TABLE.matcher(text), theme.muted, false, false);
-                colorMatches(doc, MD_BULLET.matcher(text), theme.syntaxNumber, true, false);
-                colorMatches(doc, MD_BOLD.matcher(text), theme.syntaxBool, true, false);
-                colorMatches(doc, MD_CODE.matcher(text), theme.syntaxEvent, false, false);
-                colorMatches(doc, MD_HEADING.matcher(text), theme.syntaxKey, true, false);
+                highlightMarkdownDocument(doc, text, theme);
             } else if ("JSON".equals(syntax)) {
                 colorMatches(doc, CODE_NUMBER.matcher(text), theme.syntaxNumber, false, false);
                 colorMatches(doc, CODE_STRING.matcher(text), theme.syntaxValue, false, false);
@@ -1861,6 +2059,7 @@ final class RichNotesWorkspace extends JPanel {
             } else if (!"纯文本".equals(syntax)) {
                 colorMatches(doc, CODE_NUMBER.matcher(text), theme.syntaxNumber, false, false);
                 colorMatches(doc, CODE_KW.matcher(text), theme.syntaxEvent, true, false);
+                colorMatches(doc, CODE_FLAG.matcher(text), theme.syntaxBool, false, false);
                 colorMatches(doc, CODE_STRING.matcher(text), theme.syntaxValue, false, false);
                 colorMatches(doc, CODE_COMMENT.matcher(text), theme.muted, false, true);
             }
@@ -1876,10 +2075,181 @@ final class RichNotesWorkspace extends JPanel {
             }
             lineGutter.repaint();
             minimap.repaint();
+            editorPane.repaint();
         } catch (BadLocationException ignored) {
         } finally {
             applyingHighlight = false;
         }
+    }
+
+    private void highlightMarkdownDocument(StyledDocument doc, String text, AppTheme.Spec theme) {
+        // Sublime Mariana / GitHub inspired semantic palette for both Dark and Light themes
+        Color headingHashCol = theme.dark ? new Color(0xEC, 0x5F, 0x67) : new Color(0xC9, 0x3B, 0x4E);
+        Color headingTextCol = theme.dark ? new Color(0xF8, 0xFA, 0xFC) : new Color(0x16, 0x24, 0x3D);
+        Color listMarkerCol  = theme.dark ? new Color(0xFA, 0xC8, 0x63) : new Color(0xC2, 0x6D, 0x0A);
+        Color boldCol        = theme.dark ? new Color(0xC6, 0x95, 0xC6) : new Color(0x6D, 0x28, 0xD9);
+        Color boldDelimCol   = theme.dark ? new Color(0x9E, 0x73, 0xA8) : new Color(0x9A, 0x76, 0xC9);
+        Color italicCol      = theme.dark ? new Color(0x5F, 0xB3, 0xB3) : new Color(0x0F, 0x76, 0x6E);
+        Color codeFgCol      = theme.dark ? new Color(0x99, 0xC7, 0x94) : new Color(0xB4, 0x23, 0x47);
+        Color codeBgCol      = theme.dark ? AppTheme.blend(theme.bg, Color.WHITE, 0.11f) : new Color(0xED, 0xF1, 0xF7);
+        Color codeTickCol    = theme.dark ? new Color(0x7A, 0x88, 0x99) : new Color(0x8C, 0x97, 0xA8);
+        Color fenceCol       = theme.dark ? new Color(0x7F, 0x8C, 0x9C) : new Color(0x7A, 0x86, 0x99);
+        Color fenceLangCol   = theme.dark ? new Color(0x66, 0x99, 0xCC) : new Color(0x25, 0x63, 0xEB);
+        Color blockCodeFg    = theme.dark ? new Color(0x66, 0x99, 0xCC) : new Color(0x1E, 0x3A, 0x5F);
+        Color quoteBarCol    = theme.dark ? theme.accent : new Color(0x3B, 0x82, 0xF6);
+
+        boolean inFence = false;
+        String fenceMarker = "";
+        String fenceLang = "";
+        int fenceBlockStart = -1;
+        int pos = 0;
+        int totalLen = text.length();
+
+        while (pos <= totalLen) {
+            int nl = text.indexOf('\n', pos);
+            int lineEnd = nl < 0 ? totalLen : nl;
+            String line = text.substring(pos, lineEnd);
+
+            Matcher fm = MD_FENCE.matcher(line);
+            if (!inFence && fm.matches()) {
+                inFence = true;
+                fenceMarker = fm.group(1).substring(0, 3);
+                fenceLang = fm.group(2).trim().toLowerCase(Locale.ROOT);
+                fenceBlockStart = pos;
+                applyAttr(doc, pos, fm.end(1), fenceCol, false, false, false, null);
+                if (fm.end(2) > fm.start(2)) {
+                    applyAttr(doc, pos + fm.start(2), fm.end(2) - fm.start(2), fenceLangCol, true, true, false, null);
+                }
+            } else if (inFence && line.trim().startsWith(fenceMarker)) {
+                applyAttr(doc, pos, line.length(), fenceCol, false, false, false, null);
+                fencedCodeRanges.add(new int[]{fenceBlockStart, Math.max(fenceBlockStart, lineEnd)});
+                inFence = false;
+                fenceMarker = "";
+                fenceLang = "";
+                fenceBlockStart = -1;
+            } else if (inFence) {
+                highlightCodeLine(doc, pos, line, fenceLang, theme, blockCodeFg);
+            } else {
+                // Normal Markdown line
+                if (MD_HR.matcher(line).matches()) {
+                    applyAttr(doc, pos, line.length(), theme.muted, false, false, false, null);
+                } else if (MD_TABLE.matcher(line).matches()) {
+                    applyAttr(doc, pos, line.length(), isMarkdownTableSep(line) ? theme.muted : Desktop.TEXT, false, false, false, null);
+                    for (int i = 0; i < line.length(); i++) {
+                        if (line.charAt(i) == '|') applyAttr(doc, pos + i, 1, listMarkerCol, true, false, false, null);
+                    }
+                    highlightMarkdownInline(doc, pos, line, theme, boldCol, boldDelimCol, italicCol, codeFgCol, codeBgCol, codeTickCol);
+                } else {
+                    Matcher hm = MD_HEADING_PARTS.matcher(line);
+                    Matcher qm = MD_QUOTE.matcher(line);
+                    if (hm.matches()) {
+                        applyAttr(doc, pos + hm.start(1), hm.end(1) - hm.start(1), headingHashCol, true, false, false, null);
+                        applyAttr(doc, pos + hm.start(2), hm.end(2) - hm.start(2), headingTextCol, true, false, false, null);
+                        highlightMarkdownInline(doc, pos + hm.start(2), hm.group(2), theme, boldCol, boldDelimCol, italicCol, codeFgCol, codeBgCol, codeTickCol);
+                    } else if (qm.matches()) {
+                        applyAttr(doc, pos + qm.start(1), qm.end(1) - qm.start(1), quoteBarCol, true, false, false, null);
+                        applyAttr(doc, pos + qm.start(2), qm.end(2) - qm.start(2), theme.muted, false, true, false, null);
+                        highlightMarkdownInline(doc, pos + qm.start(2), qm.group(2), theme, boldCol, boldDelimCol, italicCol, codeFgCol, codeBgCol, codeTickCol);
+                    } else {
+                        Matcher lm = MD_LIST_PREFIX.matcher(line);
+                        if (lm.find()) {
+                            applyAttr(doc, pos + lm.start(1), lm.end(1) - lm.start(1), listMarkerCol, true, false, false, null);
+                        }
+                        highlightMarkdownInline(doc, pos, line, theme, boldCol, boldDelimCol, italicCol, codeFgCol, codeBgCol, codeTickCol);
+                    }
+                }
+            }
+
+            if (nl < 0) break;
+            pos = nl + 1;
+        }
+        if (inFence && fenceBlockStart >= 0) {
+            fencedCodeRanges.add(new int[]{fenceBlockStart, Math.max(fenceBlockStart, totalLen)});
+        }
+    }
+
+    private static void highlightMarkdownInline(
+        StyledDocument doc, int baseOffset, String line, AppTheme.Spec theme,
+        Color boldCol, Color boldDelimCol, Color italicCol,
+        Color codeFgCol, Color codeBgCol, Color codeTickCol
+    ) {
+        if (line.isEmpty()) return;
+        // 1. Italic
+        Matcher im = MD_ITALIC.matcher(line);
+        while (im.find()) {
+            applyAttr(doc, baseOffset + im.start(), im.end() - im.start(), italicCol, false, true, false, null);
+        }
+        // 2. Strikethrough
+        Matcher sm = MD_STRIKE.matcher(line);
+        while (sm.find()) {
+            SimpleAttributeSet a = new SimpleAttributeSet();
+            StyleConstants.setForeground(a, theme.muted);
+            StyleConstants.setStrikeThrough(a, true);
+            doc.setCharacterAttributes(baseOffset + sm.start(), sm.end() - sm.start(), a, false);
+        }
+        // 3. Bold (**...** / __...__)
+        Matcher bm = MD_BOLD.matcher(line);
+        while (bm.find()) {
+            int dLen = bm.group(1).length();
+            applyAttr(doc, baseOffset + bm.start(), dLen, boldDelimCol, true, false, false, null);
+            applyAttr(doc, baseOffset + bm.start(2), bm.end(2) - bm.start(2), boldCol, true, false, false, null);
+            applyAttr(doc, baseOffset + bm.end() - dLen, dLen, boldDelimCol, true, false, false, null);
+        }
+        // 4. Markdown links [text](url)
+        Matcher lm = MD_LINK.matcher(line);
+        while (lm.find()) {
+            applyAttr(doc, baseOffset + lm.start(1), lm.end(1) - lm.start(1), theme.syntaxLink, false, false, false, null);
+            SimpleAttributeSet uAttr = new SimpleAttributeSet();
+            StyleConstants.setForeground(uAttr, theme.muted);
+            StyleConstants.setUnderline(uAttr, true);
+            String href = lm.group(2);
+            if (href.startsWith("http://") || href.startsWith("https://")) uAttr.addAttribute(ATTR_LINK, href);
+            doc.setCharacterAttributes(baseOffset + lm.start(2), lm.end(2) - lm.start(2), uAttr, false);
+        }
+        // 5. Inline code (`...`) LAST so it shines cleanly inside headings & bold text
+        Matcher cm = MD_CODE.matcher(line);
+        while (cm.find()) {
+            int ticks = cm.group(1).length();
+            applyAttr(doc, baseOffset + cm.start(), ticks, codeTickCol, false, false, false, codeBgCol);
+            applyAttr(doc, baseOffset + cm.start(2), cm.end(2) - cm.start(2), codeFgCol, false, false, false, codeBgCol);
+            applyAttr(doc, baseOffset + cm.end() - ticks, ticks, codeTickCol, false, false, false, codeBgCol);
+        }
+    }
+
+    private static void highlightCodeLine(StyledDocument doc, int baseOffset, String line, String lang, AppTheme.Spec theme, Color defaultFg) {
+        if (line.isEmpty()) return;
+        applyAttr(doc, baseOffset, line.length(), defaultFg, false, false, false, null);
+        if ("json".equals(lang) || "jsonc".equals(lang)) {
+            colorLineMatches(doc, baseOffset, CODE_NUMBER.matcher(line), theme.syntaxNumber, false, false);
+            colorLineMatches(doc, baseOffset, CODE_STRING.matcher(line), theme.syntaxValue, false, false);
+            Matcher km = JSON_KEY.matcher(line);
+            while (km.find()) {
+                applyAttr(doc, baseOffset + km.start(), km.end(1) - km.start() + 1, theme.syntaxKey, false, false, false, null);
+            }
+            return;
+        }
+        colorLineMatches(doc, baseOffset, CODE_NUMBER.matcher(line), theme.syntaxNumber, false, false);
+        colorLineMatches(doc, baseOffset, CODE_KW.matcher(line), theme.syntaxEvent, true, false);
+        colorLineMatches(doc, baseOffset, CODE_FLAG.matcher(line), theme.syntaxBool, false, false);
+        colorLineMatches(doc, baseOffset, CODE_STRING.matcher(line), theme.syntaxValue, false, false);
+        colorLineMatches(doc, baseOffset, CODE_COMMENT.matcher(line), theme.muted, false, true);
+    }
+
+    private static void colorLineMatches(StyledDocument doc, int baseOffset, Matcher m, Color fg, boolean bold, boolean italic) {
+        while (m.find()) {
+            applyAttr(doc, baseOffset + m.start(), m.end() - m.start(), fg, bold, italic, false, null);
+        }
+    }
+
+    private static void applyAttr(StyledDocument doc, int start, int length, Color fg, boolean bold, boolean italic, boolean underline, Color bg) {
+        if (length <= 0) return;
+        SimpleAttributeSet a = new SimpleAttributeSet();
+        if (fg != null) StyleConstants.setForeground(a, fg);
+        if (bold) StyleConstants.setBold(a, true);
+        if (italic) StyleConstants.setItalic(a, true);
+        if (underline) StyleConstants.setUnderline(a, true);
+        if (bg != null) StyleConstants.setBackground(a, bg);
+        doc.setCharacterAttributes(start, length, a, false);
     }
 
     private static void colorMatches(StyledDocument doc, Matcher m, Color fg, boolean bold, boolean italic) {
@@ -3045,6 +3415,17 @@ final class RichNotesWorkspace extends JPanel {
 
     private void onDocEdited() {
         if (loadingDoc || applyingHighlight) return;
+        lastSyncFeedback = "";
+        if (activeNote != null && activeNote.hasSourceFile()) {
+            try {
+                StyledDocument d = editorPane.getStyledDocument();
+                String cur = normalizeNewlines(d.getText(0, d.getLength()));
+                activeNote.localDirty = activeNote.syncedPlain == null || !cur.equals(activeNote.syncedPlain);
+            } catch (BadLocationException ignored) {
+                activeNote.localDirty = true;
+            }
+            updateSourceActionButtons();
+        }
         updateStatusBar();
         lineGutter.repaint();
         minimap.repaint();
@@ -3071,7 +3452,8 @@ final class RichNotesWorkspace extends JPanel {
             : "preview".equals(viewMode)
                 ? "纯净预览 · 点击链接跳转"
                 : "富文本编辑 · 支持 Ctrl+V 保留原格式与贴图";
-        statusLabel.setText(modeDesc + "   ·   " + lines + " 行 · " + chars + " 字");
+        String syncPart = (lastSyncFeedback != null && !lastSyncFeedback.isEmpty()) ? "   ·   " + lastSyncFeedback : "";
+        statusLabel.setText(modeDesc + "   ·   " + lines + " 行 · " + chars + " 字" + syncPart);
         statusLabel.setForeground(Desktop.MUTED);
         docMetaLabel.setText((when.isEmpty() ? "" : "更新于 " + fullWhen + "   ·   ") + chars + " 字   ·   " + ("preview".equals(viewMode) ? "只读预览" : "富文本 · 回车自动续接列表"));
         docMetaLabel.setForeground(Desktop.MUTED);
@@ -3265,6 +3647,9 @@ final class RichNotesWorkspace extends JPanel {
         footerBar.setVisible(!web);
         if (web) {
             formatBar.setVisible(false);
+            externalChangeBanner.setVisible(false);
+            refreshSourceBtn.setVisible(false);
+            saveSourceBtn.setVisible(false);
             CardLayout cl = (CardLayout) editorCenterHost.getLayout();
             cl.show(editorCenterHost, "webdoc");
             noteCountBadge.setText(notes.size() + " 篇");
@@ -3277,6 +3662,8 @@ final class RichNotesWorkspace extends JPanel {
         if (webBrowser != null) {
             webBrowser.setWindowVisibility(false);
         }
+        externalChangeBanner.setVisible(false);
+        lastSyncFeedback = "";
         boolean prevLoading = loadingDoc;
         loadingDoc = true;
         try {
@@ -3292,38 +3679,325 @@ final class RichNotesWorkspace extends JPanel {
         }
         CardLayout cl = (CardLayout) editorCenterHost.getLayout();
         cl.show(editorCenterHost, "preview".equals(viewMode) ? "preview" : "editor");
-        formatBar.setVisible("edit".equals(viewMode));
+        syncChromeForViewMode();
+        updateSourceActionButtons();
         StyledDocument doc = buildDocumentForNote(note, !"code".equals(viewMode), true);
         installDocument(doc);
         refreshNoteList();
         if ("preview".equals(viewMode)) renderPreviewDocument();
+        if (!reloadingExternal && note.hasSourceFile()) {
+            checkActiveExternalFileChange(false);
+        }
+    }
+
+    static String normalizeNewlines(String s) {
+        if (s == null || s.isEmpty()) return "";
+        String t = s.startsWith("\ufeff") ? s.substring(1) : s;
+        return t.replace("\r\n", "\n").replace('\r', '\n');
+    }
+
+    private static long safeFileMtime(String pathStr) {
+        if (pathStr == null || pathStr.trim().isEmpty()) return 0L;
+        try {
+            Path p = Paths.get(pathStr);
+            if (Files.isRegularFile(p)) return Files.getLastModifiedTime(p).toMillis();
+        } catch (Exception ignored) {
+        }
+        return 0L;
+    }
+
+    private void showSyncFeedback(String msg) {
+        lastSyncFeedback = msg == null ? "" : msg;
+        updateStatusBar();
+        if (owner != null && msg != null && !msg.isEmpty()) {
+            owner.globalMessage(msg);
+        }
+    }
+
+    private void updateSourceActionButtons() {
+        boolean linked = activeNote != null && activeNote.hasSourceFile();
+        refreshSourceBtn.setVisible(linked);
+        boolean writable = linked && !activeNote.isBinarySourceFile();
+        saveSourceBtn.setVisible(writable);
+        if (linked) {
+            String src = activeNote.sourcePath;
+            refreshSourceBtn.setToolTipText("从本地原文件重新加载 (F5) · " + src);
+            if (writable) {
+                boolean dirty = activeNote.localDirty;
+                saveSourceBtn.setText(dirty ? "保存回原文件 ●" : "保存回原文件");
+                saveSourceBtn.setToolTipText("将当前内容写回本地原文件 (Ctrl+S) · " + src);
+                AppTheme.Spec theme = AppTheme.current();
+                if (dirty) {
+                    saveSourceBtn.setFont(new Font("Microsoft YaHei UI", Font.BOLD, 12));
+                    saveSourceBtn.setForeground(theme.accent);
+                    String tint = AppTheme.hex(AppTheme.blend(theme.bg, theme.accent, theme.dark ? 0.24f : 0.14f));
+                    String hover = AppTheme.hex(AppTheme.blend(theme.bg, theme.accent, theme.dark ? 0.34f : 0.22f));
+                    saveSourceBtn.putClientProperty("FlatLaf.style",
+                        "arc: 6; background: " + tint + "; hoverBackground: " + hover
+                        + "; foreground: " + AppTheme.hex(theme.accent) + "; borderWidth: 0");
+                } else {
+                    saveSourceBtn.setFont(new Font("Microsoft YaHei UI", Font.PLAIN, 12));
+                    styleGhostButton(saveSourceBtn, Desktop.TEXT);
+                }
+            }
+        }
+        topHeaderBar.revalidate();
+        topHeaderBar.repaint();
+    }
+
+    private void dismissExternalConflict() {
+        if (activeNote != null && activeNote.hasSourceFile()) {
+            activeNote.dismissedConflictMtime = safeFileMtime(activeNote.sourcePath);
+        }
+        externalChangeBanner.setVisible(false);
+        revalidate();
+        repaint();
+    }
+
+    boolean reloadActiveFromSource(boolean manual) {
+        return checkActiveExternalFileChange(manual);
+    }
+
+    boolean checkActiveExternalFileChange(boolean manual) {
+        if (reloadingExternal || activeNote == null || !activeNote.hasSourceFile()) {
+            if (!manual && externalChangeBanner.isVisible()) {
+                externalChangeBanner.setVisible(false);
+                revalidate();
+                repaint();
+            }
+            return false;
+        }
+        Path p;
+        try {
+            p = Paths.get(activeNote.sourcePath);
+        } catch (Exception ex) {
+            if (manual) showSyncFeedback("原文件路径无效：" + activeNote.sourcePath);
+            return false;
+        }
+        if (!Files.isRegularFile(p)) {
+            if (manual) showSyncFeedback("原文件不存在或已移动：" + p.getFileName());
+            return false;
+        }
+        long diskMtime;
+        try {
+            diskMtime = Files.getLastModifiedTime(p).toMillis();
+        } catch (Exception ex) {
+            if (manual) showSyncFeedback("无法读取原文件时间：" + ex.getMessage());
+            return false;
+        }
+        if (!manual && activeNote.sourceMtime > 0L && diskMtime == activeNote.sourceMtime) {
+            return false;
+        }
+        try {
+            String lower = p.getFileName().toString().toLowerCase(Locale.ROOT);
+            boolean isBinary = lower.endsWith(".docx") || lower.endsWith(".html") || lower.endsWith(".htm");
+            String freshPlain;
+            List<Map<String, Object>> freshRuns = null;
+            boolean usesCrlf = false;
+            if (lower.endsWith(".docx")) {
+                NoteDocImporter.ParsedDoc parsed = NoteDocImporter.parseDocx(p);
+                freshPlain = parsed.plainPreview;
+                freshRuns = new ArrayList<>(parsed.runs);
+            } else if (lower.endsWith(".html") || lower.endsWith(".htm")) {
+                String raw = new String(Files.readAllBytes(p), StandardCharsets.UTF_8);
+                NoteDocImporter.ParsedDoc parsed = NoteDocImporter.parseHtml(raw, p.getFileName().toString().replaceFirst("(?i)\\.html?$", ""));
+                freshPlain = parsed.plainPreview;
+                freshRuns = new ArrayList<>(parsed.runs);
+            } else {
+                String raw = new String(Files.readAllBytes(p), StandardCharsets.UTF_8);
+                usesCrlf = raw.contains("\r\n");
+                freshPlain = normalizeNewlines(raw);
+            }
+
+            String curNormalized;
+            try {
+                StyledDocument curDoc = editorPane.getStyledDocument();
+                curNormalized = normalizeNewlines(curDoc.getText(0, curDoc.getLength()));
+            } catch (BadLocationException ex) {
+                curNormalized = normalizeNewlines(activeNote.plainPreview);
+            }
+            String freshNormalized = normalizeNewlines(freshPlain);
+            if (!isBinary && freshNormalized.equals(curNormalized)) {
+                activeNote.sourceMtime = diskMtime;
+                activeNote.syncedPlain = freshNormalized;
+                activeNote.sourceUsesCrlf = usesCrlf;
+                activeNote.localDirty = false;
+                activeNote.dismissedConflictMtime = 0L;
+                externalChangeBanner.setVisible(false);
+                updateSourceActionButtons();
+                if (manual) showSyncFeedback("已是最新内容 · " + new SimpleDateFormat("HH:mm:ss").format(new Date()));
+                return false;
+            }
+            if (!manual && activeNote.localDirty) {
+                if (activeNote.dismissedConflictMtime != diskMtime) {
+                    externalChangeLabel.setText("外部文件「" + p.getFileName() + "」已更新，当前笔记有未写回的本地修改");
+                    externalChangeBanner.setVisible(true);
+                    revalidate();
+                    repaint();
+                }
+                return false;
+            }
+
+            // Perform hot reload preserving caret offset & viewport scroll position
+            int prevCaret = editorPane.getCaretPosition();
+            Point prevScroll = editorScroll.getViewport().getViewPosition();
+            reloadingExternal = true;
+            try {
+                activeNote.plainPreview = freshPlain;
+                if (freshRuns != null) {
+                    activeNote.runs = freshRuns;
+                } else {
+                    activeNote.runs.clear();
+                }
+                activeNote.sourceMtime = diskMtime;
+                activeNote.syncedPlain = freshNormalized;
+                activeNote.sourceUsesCrlf = usesCrlf;
+                activeNote.localDirty = false;
+                activeNote.dismissedConflictMtime = 0L;
+                activeNote.updatedAt = System.currentTimeMillis();
+                externalChangeBanner.setVisible(false);
+                openNote(activeNote);
+                int docLen = editorPane.getDocument().getLength();
+                editorPane.setCaretPosition(Math.max(0, Math.min(prevCaret, docLen)));
+                SwingUtilities.invokeLater(() -> {
+                    Dimension viewSize = editorPane.getSize();
+                    Dimension extent = editorScroll.getViewport().getExtentSize();
+                    int maxY = Math.max(0, viewSize.height - extent.height);
+                    int maxX = Math.max(0, viewSize.width - extent.width);
+                    editorScroll.getViewport().setViewPosition(new Point(
+                        Math.max(0, Math.min(prevScroll.x, maxX)),
+                        Math.max(0, Math.min(prevScroll.y, maxY))));
+                });
+            } finally {
+                reloadingExternal = false;
+            }
+            saveState();
+            String now = new SimpleDateFormat("HH:mm:ss").format(new Date());
+            showSyncFeedback((manual ? "已手动刷新原文件 · " : "已自动同步外部更新 · ") + now);
+            return true;
+        } catch (Exception ex) {
+            if (manual) showSyncFeedback("刷新原文件失败：" + ex.getMessage());
+            return false;
+        }
+    }
+
+    boolean saveActiveNoteToSourceFile() {
+        if (activeNote == null || !activeNote.hasSourceFile()) {
+            showSyncFeedback("当前笔记未关联本地文件，可使用右上「导出」保存");
+            return false;
+        }
+        if (activeNote.isBinarySourceFile()) {
+            showSyncFeedback("Word / HTML 导入文档不支持直接覆盖原文件，请使用右上「导出」");
+            return false;
+        }
+        Path p;
+        try {
+            p = Paths.get(activeNote.sourcePath);
+        } catch (Exception ex) {
+            showSyncFeedback("原文件路径无效：" + activeNote.sourcePath);
+            return false;
+        }
+        try {
+            snapshotActiveNote();
+            String text;
+            try {
+                StyledDocument d = editorPane.getStyledDocument();
+                text = normalizeNewlines(d.getText(0, d.getLength()));
+            } catch (BadLocationException ex) {
+                text = normalizeNewlines(activeNote.plainPreview);
+            }
+            String toWrite = activeNote.sourceUsesCrlf ? text.replace("\n", "\r\n") : text;
+            if (p.getParent() != null) Files.createDirectories(p.getParent());
+            Files.write(p, toWrite.getBytes(StandardCharsets.UTF_8));
+            activeNote.sourceMtime = Files.getLastModifiedTime(p).toMillis();
+            activeNote.syncedPlain = text;
+            activeNote.plainPreview = text;
+            activeNote.localDirty = false;
+            activeNote.dismissedConflictMtime = 0L;
+            activeNote.updatedAt = System.currentTimeMillis();
+            externalChangeBanner.setVisible(false);
+            updateSourceActionButtons();
+            saveState();
+            String now = new SimpleDateFormat("HH:mm:ss").format(new Date());
+            showSyncFeedback("已保存回原文件：" + p.getFileName() + " · " + now);
+            return true;
+        } catch (Exception ex) {
+            showSyncFeedback("保存回原文件失败：" + ex.getMessage());
+            return false;
+        }
     }
 
     Note openExternalFile(Path file, String content) {
         String normalized = file == null ? "" : file.toAbsolutePath().normalize().toString();
         String name = file == null ? "外部文档" : file.getFileName().toString();
+        boolean usesCrlf = content != null && content.contains("\r\n");
+        String cleanContent = normalizeNewlines(content == null ? "" : content);
+        long diskMtime = safeFileMtime(normalized);
         if (!normalized.isEmpty()) {
             for (Note existing : notes) {
                 if (normalized.equalsIgnoreCase(existing.sourcePath)) {
-                    if (Objects.equals(existing.plainPreview, content == null ? "" : content)) {
-                        openNote(existing);
-                        return existing;
+                    snapshotActiveNote();
+                    boolean sameContent = cleanContent.equals(normalizeNewlines(existing.plainPreview));
+                    viewMode = "code";
+                    syncChromeForViewMode();
+                    if (sameContent || !existing.localDirty) {
+                        existing.plainPreview = cleanContent;
+                        existing.runs.clear();
+                        existing.sourceMtime = diskMtime;
+                        existing.syncedPlain = cleanContent;
+                        existing.sourceUsesCrlf = usesCrlf;
+                        existing.localDirty = false;
+                        existing.dismissedConflictMtime = 0L;
+                        if (!sameContent) existing.updatedAt = System.currentTimeMillis();
+                        reloadingExternal = true;
+                        try {
+                            openNote(existing);
+                        } finally {
+                            reloadingExternal = false;
+                        }
+                        if (!sameContent) {
+                            saveState();
+                            showSyncFeedback("已同步外部更新 · " + new SimpleDateFormat("HH:mm:ss").format(new Date()));
+                        }
+                    } else {
+                        reloadingExternal = true;
+                        try {
+                            openNote(existing);
+                        } finally {
+                            reloadingExternal = false;
+                        }
+                        externalChangeLabel.setText("外部文件「" + name + "」已更新，当前笔记有未写回的本地修改");
+                        externalChangeBanner.setVisible(true);
+                        revalidate();
+                        repaint();
                     }
+                    return existing;
                 }
             }
         }
         snapshotActiveNote();
         Note n = new Note(name);
         n.sourcePath = normalized;
+        n.sourceMtime = diskMtime;
+        n.syncedPlain = cleanContent;
+        n.sourceUsesCrlf = usesCrlf;
+        n.localDirty = false;
         long maxCreated = 0;
         for (Note existing : notes) maxCreated = Math.max(maxCreated, existing.createdAt);
         if (n.createdAt <= maxCreated) {
             n.createdAt = maxCreated + 1;
             n.updatedAt = n.createdAt;
         }
-        if (content != null && !content.isEmpty()) n.plainPreview = content;
+        if (!cleanContent.isEmpty()) n.plainPreview = cleanContent;
         notes.add(0, n);
-        openNote(n);
+        viewMode = "code";
+        syncChromeForViewMode();
+        reloadingExternal = true;
+        try {
+            openNote(n);
+        } finally {
+            reloadingExternal = false;
+        }
         saveState();
         return n;
     }
@@ -3533,6 +4207,25 @@ final class RichNotesWorkspace extends JPanel {
         noteCountBadge.setForeground(Desktop.MUTED);
         styleGhostButton(outlineToggleBtn, Desktop.MUTED);
         styleGhostButton(exportBtn, Desktop.MUTED);
+        styleGhostButton(refreshSourceBtn, Desktop.TEXT);
+        updateSourceActionButtons();
+
+        Color bannerBg = theme.dark
+            ? AppTheme.blend(theme.bg, new Color(0xF5, 0x9E, 0x0B), 0.18f)
+            : new Color(0xFF, 0xFB, 0xEB);
+        Color bannerBorder = theme.dark
+            ? AppTheme.blend(theme.bg, new Color(0xF5, 0x9E, 0x0B), 0.48f)
+            : new Color(0xF5, 0xD0, 0x8A);
+        Color bannerFg = theme.dark ? new Color(0xFD, 0xE6, 0x8A) : new Color(0x92, 0x40, 0x0E);
+        externalChangeBanner.setBackground(bannerBg);
+        externalChangeBanner.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createMatteBorder(0, 0, 1, 0, bannerBorder),
+            new EmptyBorder(6, 14, 6, 14)));
+        externalChangeLabel.setForeground(bannerFg);
+        bannerReloadBtn.setForeground(Color.WHITE);
+        bannerReloadBtn.putClientProperty("FlatLaf.style", "arc: 6; background: " + AppTheme.hex(theme.accent)
+            + "; foreground: #FFFFFF; borderWidth: 0");
+        styleGhostButton(bannerKeepBtn, bannerFg);
 
         formatBar.setBackground(Desktop.BG);
         formatBar.setBorder(BorderFactory.createCompoundBorder(
@@ -3614,9 +4307,23 @@ final class RichNotesWorkspace extends JPanel {
         if (webBrowser != null) {
             webBrowser.setWindowVisibility(activeNote != null && activeNote.isWebDoc());
         }
+        if (!windowListenerInstalled) {
+            Window win = SwingUtilities.getWindowAncestor(this);
+            if (win != null) {
+                windowListenerInstalled = true;
+                win.addWindowListener(new WindowAdapter() {
+                    @Override public void windowActivated(WindowEvent e) {
+                        if (isShowing()) checkActiveExternalFileChange(false);
+                    }
+                });
+            }
+        }
+        if (!externalSyncTimer.isRunning()) externalSyncTimer.start();
+        checkActiveExternalFileChange(false);
     }
 
     void onPageHidden() {
+        externalSyncTimer.stop();
         if (webBrowser != null) {
             webBrowser.setWindowVisibility(false);
         }
@@ -3625,6 +4332,7 @@ final class RichNotesWorkspace extends JPanel {
     void close() {
         saveTimer.stop();
         highlightTimer.stop();
+        externalSyncTimer.stop();
         snapshotActiveNote();
         saveState();
         if (webBrowser != null) {
@@ -3880,6 +4588,15 @@ final class RichNotesWorkspace extends JPanel {
                 case "redo":
                     g.drawArc(3, 6, 8, 6, 90, 180);
                     g.drawLine(7, 6, 12, 6); g.drawLine(10, 3, 12, 6); g.drawLine(10, 9, 12, 6);
+                    break;
+                case "refresh":
+                    g.drawArc(2, 2, 10, 10, 40, 290);
+                    g.drawLine(12, 2, 12, 6); g.drawLine(8, 6, 12, 6);
+                    break;
+                case "save":
+                    g.drawRoundRect(2, 2, 11, 11, 2, 2);
+                    g.drawRect(5, 2, 5, 4);
+                    g.drawRect(4, 8, 7, 5);
                     break;
                 case "painter":
                     g.drawRoundRect(2, 2, 8, 4, 1, 1);

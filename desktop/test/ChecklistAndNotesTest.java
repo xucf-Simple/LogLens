@@ -106,12 +106,100 @@ public final class ChecklistAndNotesTest {
                     LightPreview.layout(d);
                     render(d, previewDir == null ? null : previewDir.resolve("notes-sublime-python-dracula.png"));
 
-                    nw.createNewNote("版本 0.8.56 调试记录.md", "# 调试结论\n\n* 接口文档：https://github.com\n* 核对 **埋点参数** 是否完整 `eventType=1`\n");
+                    String mdSample = "# LogLens (`com.example.app`) 自动化回归执行说明\n\n"
+                        + "## 1. 开跑前准备\n"
+                        + "1. 手机插好数据线、开启 USB 调试。\n"
+                        + "2. **首次在 macOS 上运行**：只需装好 `adb` 和 Python 依赖：\n"
+                        + "   ```bash\n"
+                        + "   brew install android-platform-tools  # 如尚未安装 adb\n"
+                        + "   pip3 install -r requirements.txt\n"
+                        + "   ```\n\n"
+                        + "## 2. 怎么启动\n"
+                        + "- **日常跑 1 遍**：双击 `Start_Regression.bat` 或运行 `py run_rounds.py --rounds 5`。\n"
+                        + "- 接口文档：https://github.com\n";
+                    nw.createNewNote("版本 0.8.56 调试记录.md", mdSample);
                     nw.setViewMode("code");
                     LightPreview.layout(d);
+                    check(nw.modeCodeBtn.isSelected() && !nw.modeEditBtn.isSelected() && !nw.formatBar.isVisible(),
+                        "code mode must select only modeCodeBtn and hide formatBar");
+                    check(nw.editorPane.getStyledDocument().getCharacterElement(0).getAttributes()
+                        .getAttribute(StyleConstants.Foreground) != null, "markdown heading # must be highlighted");
+                    int inlineCodePos = mdSample.indexOf("com.example.app");
+                    check(StyleConstants.getBackground(nw.editorPane.getStyledDocument().getCharacterElement(inlineCodePos).getAttributes()) != null,
+                        "inline code inside heading must have pill background");
                     render(d, previewDir == null ? null : previewDir.resolve("notes-sublime-md-dracula.png"));
 
                     AppTheme.apply(d, AppTheme.defaultTheme(), true, false);
+                    nw.setViewMode("code");
+                    LightPreview.layout(d);
+                    render(d, previewDir == null ? null : previewDir.resolve("notes-sublime-md-light.png"));
+
+                    // Opening external .md file from edit mode must cleanly switch to code mode with synced chrome,
+                    // support auto-refresh, conflict banner on local edits, manual refresh, dedup reopen, and save-back (Ctrl+S)
+                    nw.setViewMode("edit");
+                    check(nw.formatBar.isVisible() && nw.modeEditBtn.isSelected() && !nw.modeCodeBtn.isSelected(),
+                        "edit mode must show formatBar and select only modeEditBtn");
+                    Path extMd = Files.createTempFile("loglens-ext-", ".md");
+                    Files.write(extMd, mdSample.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    int countBeforeExt = nw.notes.size();
+                    nw.openExternalDocument(extMd);
+                    check("code".equals(nw.viewMode) && nw.modeCodeBtn.isSelected() && !nw.modeEditBtn.isSelected() && !nw.formatBar.isVisible(),
+                        "opening external .md must switch cleanly to Sublime code/MD mode without formatBar desync");
+                    check(nw.refreshSourceBtn.isVisible() && nw.saveSourceBtn.isVisible(),
+                        "source-linked .md note must show refresh and save-back buttons");
+                    check(!nw.activeNote.localDirty && !nw.externalChangeBanner.isVisible(),
+                        "freshly opened external .md must start clean without conflict banner");
+
+                    // 1) External modification when clean -> silent auto-refresh updates editor without banner
+                    String updatedDisk1 = mdSample + "\n## 3. 外部新增章节\n- 自动热刷新生效\n";
+                    Files.write(extMd, updatedDisk1.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    Files.setLastModifiedTime(extMd, java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis() + 3000));
+                    check(nw.checkActiveExternalFileChange(false), "clean external edit must trigger silent auto-refresh");
+                    check(nw.editorPane.getDocument().getText(0, nw.editorPane.getDocument().getLength()).contains("外部新增章节"),
+                        "editor content must reflect externally updated markdown");
+                    check(!nw.externalChangeBanner.isVisible(), "silent auto-refresh must not show conflict banner");
+
+                    // 2) Local edit in LogLens marks dirty -> external modification shows non-destructive conflict banner
+                    nw.editorPane.getStyledDocument().insertString(nw.editorPane.getDocument().getLength(), "\n- LogLens 本地补充\n", null);
+                    check(nw.activeNote.localDirty && nw.saveSourceBtn.getText().contains("●"),
+                        "editing source-linked note must mark localDirty and show dirty indicator on save-back button");
+                    String updatedDisk2 = updatedDisk1 + "\n- 外部再次改动\n";
+                    Files.write(extMd, updatedDisk2.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    Files.setLastModifiedTime(extMd, java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis() + 6000));
+                    check(!nw.checkActiveExternalFileChange(false), "dirty note must NOT silently overwrite local edits");
+                    check(nw.externalChangeBanner.isVisible(), "dirty note with external change must show conflict banner");
+                    check(nw.editorPane.getDocument().getText(0, nw.editorPane.getDocument().getLength()).contains("LogLens 本地补充"),
+                        "local edits must remain untouched while conflict banner is visible");
+
+                    // 3) Clicking keep dismisses banner; clicking manual refresh loads latest disk file
+                    nw.bannerKeepBtn.doClick();
+                    check(!nw.externalChangeBanner.isVisible(), "clicking keep must dismiss conflict banner");
+                    check(!nw.checkActiveExternalFileChange(false), "dismissed mtime must not immediately re-open banner");
+                    nw.refreshSourceBtn.doClick();
+                    check(nw.editorPane.getDocument().getText(0, nw.editorPane.getDocument().getLength()).contains("外部再次改动"),
+                        "manual refresh must reload latest disk content");
+                    check(!nw.activeNote.localDirty, "manual refresh must clear localDirty");
+
+                    // 4) Editing locally and clicking save-back writes UTF-8 back to original file and clears dirty without false conflict
+                    nw.editorPane.getStyledDocument().insertString(nw.editorPane.getDocument().getLength(), "\n- 写回原文件测试\n", null);
+                    check(nw.activeNote.localDirty, "new local edit must set localDirty");
+                    check(nw.saveActiveNoteToSourceFile(), "saveActiveNoteToSourceFile must succeed");
+                    check(!nw.activeNote.localDirty && !nw.saveSourceBtn.getText().contains("●"),
+                        "save-back must clear localDirty and dirty badge");
+                    String diskAfterSave = new String(Files.readAllBytes(extMd), java.nio.charset.StandardCharsets.UTF_8);
+                    check(diskAfterSave.contains("写回原文件测试"), "disk file must contain saved-back content");
+                    check(!nw.checkActiveExternalFileChange(false), "our own save-back must not trigger a false reload/conflict");
+
+                    // 5) Reopening modified external file via openExternalDocument must reuse existing note (no duplicate!)
+                    String updatedDisk3 = diskAfterSave + "\n- 二次外部修改不重复建条\n";
+                    Files.write(extMd, updatedDisk3.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                    Files.setLastModifiedTime(extMd, java.nio.file.attribute.FileTime.fromMillis(System.currentTimeMillis() + 9000));
+                    nw.openExternalDocument(extMd);
+                    check(nw.notes.size() == countBeforeExt + 1, "reopening modified external file must not create duplicate note");
+                    check(nw.editorPane.getDocument().getText(0, nw.editorPane.getDocument().getLength()).contains("二次外部修改不重复建条"),
+                        "reopening modified external file must refresh existing note content");
+                    Files.deleteIfExists(extMd);
+
                     nw.setViewMode("edit");
                     nw.convertMarkdownInDocument();
                     nw.snapshotActiveNote();
